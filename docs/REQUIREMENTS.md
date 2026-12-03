@@ -6,12 +6,12 @@
 | R03 | Server owns price, duration, availability | Read and write APIs verified in CI |
 | R04 | Exactly one confirmed booking per slot across services | Database and HTTP concurrency tests passed |
 | R05 | Safe retries, changed payload rejected | HTTP retry verification passed |
-| R06 | Private unguessable link, no public PII/logging | Private APIs verified in D05 CI; browser flow pending |
-| R07 | Confirmation and persistence across reload/restart | Confirmation navigation and private retrieval implemented; restart/browser verification pending |
+| R06 | Private unguessable link, no public PII/logging | Private APIs and browser link reopen verified in D09 CI |
+| R07 | Confirmation and persistence across reload/restart | Browser reload and two application restarts verified in D09 CI |
 | R08 | Future confirmed booking cancellation, no fee, slot released | Cancellation and rebooking verified in D05 CI |
-| R09 | Loading, validation, empty, conflict, error, confirmation, cancellation | Full journey states implemented; browser verification pending |
-| R10 | Responsive, keyboard, focus, labels, contrast, field errors | Partial, browser checks pending |
-| R11 | Three effort sources, one implemented improvement, proposed automation, honest measurements | Partial |
+| R09 | Loading, validation, empty, conflict, error, confirmation, cancellation | Happy path, validation, conflict, lost response, confirmation and cancellation passed D09 browser suite; remaining error states manual review |
+| R10 | Responsive, keyboard, focus, labels, contrast, field errors | Six service viewport widths and five axe scans passed; manual accessibility review pending |
+| R11 | Three effort sources, one implemented improvement, proposed automation, honest measurements | Design rationale and retained input verified; time savings not measured |
 | R12 | Reproducible setup/seed/test, lockfile, README, verification note, recording | Foundation verified; final submission pending |
 Excluded: payments, email/SMS delivery, admin, chat, reviews, maps, multiple technicians, recurring calendars, full authentication.
 

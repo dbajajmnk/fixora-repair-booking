@@ -1,7 +1,7 @@
 const { chromium } = require('playwright');
 const { AxeBuilder } = require('@axe-core/playwright');
 const assert = require('node:assert/strict');
-const { mkdir } = require('node:fs/promises');
+const { mkdir,writeFile } = require('node:fs/promises');
 const base='http://127.0.0.1:3000';
 const out='/tmp/fixora-visuals';
 async function visible(locator){await locator.waitFor({state:'visible'});}
@@ -10,6 +10,7 @@ async function audit(page,label){
  const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
  assert.deepEqual(result.violations.map(v=>v.id),[],label+' accessibility violations');
 }
+async function actionVisible(page,name){const b=page.getByRole('button',{name,exact:true});await visible(b);assert.ok(await b.evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth;}),'Primary action must be in mobile viewport');}
 async function width(page){assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'horizontal overflow');}
 async function service(page,kind='phone'){
  await page.goto(base);await visible(page.locator('.service').filter({has:page.locator('input[name=service][value='+kind+']')}));
@@ -37,14 +38,18 @@ async function cancel(page){
   await page.setViewportSize({width:w,height:900});await width(page);
   await page.screenshot({path:out+'/service-'+w+'.png',fullPage:true});
  }
- await page.setViewportSize({width:390,height:844});await audit(page,'service');console.log('Service responsive and axe checks passed');
- await service(page);await audit(page,'appointments');console.log('Appointment axe check passed');await width(page);
+ await page.setViewportSize({width:390,height:844});await actionVisible(page,'Find appointments');await audit(page,'service');console.log('Service responsive and axe checks passed');
+ await service(page);await actionVisible(page,'Continue to details');await audit(page,'appointments');console.log('Appointment axe check passed');await width(page);
  await page.screenshot({path:out+'/appointments.png',fullPage:true});
  await page.locator('.slot-option').first().click();await click(page,'Continue to details');
  await click(page,'Confirm appointment');await visible(page.getByText('Enter a name of 1–100 characters.'));
  await page.getByLabel('Full name').fill('Demo Customer');await page.getByLabel('Email address').fill('demo@example.test');
- await audit(page,'details');console.log('Details axe check passed');await width(page);await page.screenshot({path:out+'/details.png',fullPage:true});
+ await actionVisible(page,'Confirm appointment');await audit(page,'details');console.log('Details axe check passed');await width(page);await page.screenshot({path:out+'/details.png',fullPage:true});
+ const navigation=await page.evaluate(()=>{const n=performance.getEntriesByType('navigation')[0];return {domContentLoadedMs:Math.round(n.domContentLoadedEventEnd),loadMs:Math.round(n.loadEventEnd),responseStartMs:Math.round(n.responseStart),transferBytes:n.transferSize};});
+ const submitStarted=performance.now();
  const [created]=await Promise.all([page.waitForResponse(res=>new URL(res.url()).pathname==='/api/bookings'&&res.request().method()==='POST'),click(page,'Confirm appointment')]);assert.equal(created.status(),201,'Browser happy-path booking response');await visible(page.getByRole('heading',{name:'You’re booked.'}));
+ const confirmationMs=Math.round(performance.now()-submitStarted);
+ await writeFile(out+'/performance.json',JSON.stringify({environment:'CI Chromium, production build, loopback; single sample, not field Core Web Vitals',navigation,confirmationMs},null,2));console.log('Observed timing sample:',JSON.stringify({navigation,confirmationMs}));
  const link=page.url();assert.ok(new URL(link).hash.length>40);
  await audit(page,'confirmed');await width(page);await page.screenshot({path:out+'/confirmed.png',fullPage:true});
  await page.reload();await visible(page.getByRole('heading',{name:'You’re booked.'}));
