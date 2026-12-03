@@ -91,3 +91,6 @@ Runs 47123465344 and 47123452312 passed; detailed logs verified 16 unit and 2 da
 
 ## F04 documentation closure
 Verified final visual application commit 6e37bbd: CI 47124394632 and 47124385204 success, 16 unit/2 DB, public/private recovery, restart, production build and zero reported dependency vulnerabilities. Consolidated evaluator-facing README, verification note, assignment traceability and release checklist; recording guide explicitly requires persisted-state demonstration. Documentation-only update, fresh CI pending. Final local manual checks and recording not claimed complete.
+
+## BUG-012
+Candidate reported inconsistent keyboard selection border after main release. Replaced separate external focus rings with shared contiguous border treatment across interactive controls; added CSS-state browser assertions for service, slot, valid/invalid fields, action variants, navigation and dialog controls. No backend, dependency or schema changes. Fresh branch CI and candidate local check pending.
