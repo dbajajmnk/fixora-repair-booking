@@ -3,3 +3,14 @@
 Commit 6c3a4b177327be0c113aef5819bbc259ef20bf22: CI runs 47060933429 and 47060924368 passed. Prior inspected run 47058769454 passed lint, typecheck, two unit and two PostgreSQL tests, repeat migrations and seed, production build; only missing tracked lockfile failed. Candidate generated and committed lockfile locally and confirmed startup and clean incognito hydration. PR #2 merged into dev.
 ## D03
 Live public service and availability routes, client states, IST formatting and HTTP verification script implemented. CI execution pending at authoring time. No booking submission or token authorization yet. Browser verification of D03 and formatting baseline remain pending.
+
+## D03 acceptance
+CI runs 47062836731 and 47062800619 completed successfully for 0a354adad78fe01b249e45bf46651effcd3638d3. PR #4 merged into dev. Local visual verification remains pending.
+## D04
+Transactional booking endpoint, idempotency, token encryption and HTTP test script implemented. CI pending. Full private access, cancellation and contact-details UI remain pending. Tests use fictional data only.
+
+## BUG-002
+Candidate reported a local build failure at route configuration collection with DATABASE_URL missing. Replaced eager initialization with lazy accessors, added a configuration unit test and changed CI to build without runtime credentials. Configured project-specific Turbopack root. Fix verification pending.
+
+## BUG-003 — Windows host port binding
+Candidate reported Docker could not bind 127.0.0.1:5432; subsequent migration and seed failed. Exact Windows reservation or process ownership is not established. Compose now defaults to configurable POSTGRES_PORT=5433; example DATABASE_URL and README updated. Internal container port and persistent volume unchanged. Local Docker startup, migration and seed verification pending.

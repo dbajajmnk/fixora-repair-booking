@@ -1,16 +1,18 @@
 # Fixora — Repair Booking
-Fictional device diagnosis booking assessment. Development version: service and appointment selection; booking submission is not yet enabled.
-
-## Local setup
-Node.js 22, npm and Docker. Run `npm ci`, copy `.env.example` to `.env`, run `docker compose up -d --wait`, `npm run db:migrate`, `npm run db:seed`, and `npm run dev`. Open http://localhost:3000. Seed only creates slots on first setup. Never run `docker compose down -v` unless intentionally deleting demo data.
-Verify with `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`. Database and HTTP integration checks run in CI against a dedicated fixora_test database.
-
+Fictional device diagnosis booking assessment. Development version: service and appointment selection plus transactional booking API; contact form and private booking management are not yet connected.
+## Setup
+Node.js 22, npm and Docker. Run npm ci, copy .env.example to .env and generate a unique key with:
+```sh
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+Set BOOKING_TOKEN_KEY in .env to the generated value and keep it stable across restarts. Start Docker and run docker compose up -d --wait, npm run db:migrate, npm run db:seed, npm run dev. Open http://localhost:3000. Seed only creates slots on first setup. Never run docker compose down -v unless intentionally deleting demo data.
+Run npm run lint, npm run typecheck, npm test, npm run build. CI also verifies PostgreSQL and production HTTP APIs.
+## Local PostgreSQL port troubleshooting
+Docker maps host port 5433 to container port 5432 by default, bound to loopback only. Existing .env files are not updated automatically: set POSTGRES_PORT=5433 and DATABASE_URL=postgresql://fixora:local_dev_only@127.0.0.1:5433/fixora, preserving your existing BOOKING_TOKEN_KEY. If 5433 is unavailable, choose another free host port and update both settings. Run docker compose down (without -v), docker compose up -d --wait, docker compose ps, npm run db:migrate, npm run db:seed. Stop if the database is not healthy. Do not remove volumes or unrelated PostgreSQL services. CI uses its own PostgreSQL service on port 5432; no change required.
 ## Product decisions
-Availability before personal details reduces wasted entry. A live summary clarifies fee and duration; no final repair quote is implied. Shared technician capacity belongs to a database constraint, not UI state.
-
+Availability before contact details reduces wasted entry. Live summary clarifies diagnostic fee and duration; no final repair quote implied. Shared technician capacity is enforced in the database.
 ## Current implementation
-Live database-backed service and future appointment selection, IST display, loading/empty/retry states and keyboard-native choices. Selection is not a reservation. Booking creation, cancellation, private access and final recording remain pending.
-
+Live service and appointment selection, IST, loading/empty/retry states, transactional booking API and secure retry credential storage. Selection is not a reservation. Contact form, private access, cancellation, final visual review and recording pending.
 ## Assistance disclosure
-ChatGPT generated the starter, proposed design and architecture and implemented D03. Candidate generated and committed the dependency lockfile and verified local startup and incognito hydration. Further candidate contributions must be accurately recorded. No proprietary code or real customer information included.
-See docs/API.md, docs/STANDARDS.md, docs/REQUIREMENTS.md, docs/DATABASE.md and docs/VERIFICATION.md.
+ChatGPT proposed design and architecture and implemented foundation, D03 and D04. Candidate generated and committed the lockfile and verified local startup and incognito hydration. Further contributions must be recorded accurately. No proprietary code or real customer information included.
+See docs/API.md, docs/BOOKING-ENGINE.md, docs/STANDARDS.md, docs/REQUIREMENTS.md and docs/VERIFICATION.md.

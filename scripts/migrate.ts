@@ -1,8 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { pool } from '../src/server/db';
+import { getPool, closePool } from '../src/server/db';
 async function main() {
-  const client = await pool.connect();
+  const client = await getPool().connect();
   try {
     await client.query('BEGIN');
     await client.query('SELECT pg_advisory_xact_lock(6010201)');
@@ -22,4 +22,4 @@ async function main() {
   } catch (error) { await client.query('ROLLBACK'); throw error; }
   finally { client.release(); }
 }
-main().catch(() => { console.error('Migration failed. Check database configuration and migration state.'); process.exitCode = 1; }).finally(() => pool.end());
+main().catch(() => { console.error('Migration failed. Check database configuration and migration state.'); process.exitCode = 1; }).finally(() => closePool());

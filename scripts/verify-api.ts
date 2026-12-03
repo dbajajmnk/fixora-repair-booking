@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { pool } from '../src/server/db';
+import { getPool, closePool } from '../src/server/db';
 const base = 'http://127.0.0.1:3000';
 async function get(path: string) {
   const response = await fetch(base + path);
@@ -19,21 +19,21 @@ async function main() {
   const key = randomUUID();
   let pastId: number | undefined;
   try {
-    const past = await pool.query("INSERT INTO appointment_slots(starts_at,ends_at) VALUES (now()-interval '2 days',now()-interval '2 days'+interval '30 minutes') RETURNING id");
+    const past = await getPool().query("INSERT INTO appointment_slots(starts_at,ends_at) VALUES (now()-interval '2 days',now()-interval '2 days'+interval '30 minutes') RETURNING id");
     pastId = past.rows[0].id;
-    await pool.query(`INSERT INTO bookings(service_id,slot_id,customer_name,email,price_paise,duration_minutes,private_token_digest,private_token_ciphertext,idempotency_key,request_hash) VALUES ('phone',$1,'Demo Customer','demo@example.test',29900,30,$2,'fixture',$3,'fixture')`,[slot,randomUUID(),key]);
+    await getPool().query(`INSERT INTO bookings(service_id,slot_id,customer_name,email,price_paise,duration_minutes,private_token_digest,private_token_ciphertext,idempotency_key,request_hash) VALUES ('phone',$1,'Demo Customer','demo@example.test',29900,30,$2,'fixture',$3,'fixture')`,[slot,randomUUID(),key]);
     const occupied = await get('/api/slots');
     assert.equal(occupied.slots.length,5);
     assert.ok(!occupied.slots.some((s:{id:number})=>s.id===slot || s.id===pastId));
     assert.ok(occupied.slots.every((s:object)=>Object.keys(s).sort().join(',')==='endsAt,id,startsAt'));
-    await pool.query("UPDATE bookings SET status='CANCELLED',cancelled_at=now() WHERE idempotency_key=$1",[key]);
+    await getPool().query("UPDATE bookings SET status='CANCELLED',cancelled_at=now() WHERE idempotency_key=$1",[key]);
     const released = await get('/api/slots');
     assert.equal(released.slots.length,6);
     assert.ok(released.slots.some((s:{id:number})=>s.id===slot));
     console.log('Live HTTP API: services, future shared availability, no-store, no PII, cancellation release verified.');
   } finally {
-    await pool.query('DELETE FROM bookings WHERE idempotency_key=$1',[key]);
-    if (pastId!==undefined) await pool.query('DELETE FROM appointment_slots WHERE id=$1',[pastId]);
+    await getPool().query('DELETE FROM bookings WHERE idempotency_key=$1',[key]);
+    if (pastId!==undefined) await getPool().query('DELETE FROM appointment_slots WHERE id=$1',[pastId]);
   }
 }
-main().catch(error=>{console.error(error instanceof Error?error.message:'API verification failed');process.exitCode=1;}).finally(()=>pool.end());
+main().catch(error=>{console.error(error instanceof Error?error.message:'API verification failed');process.exitCode=1;}).finally(()=>closePool());
