@@ -76,3 +76,6 @@ UI consistency runs 47100147991 and 47100134465 passed before additional input r
 
 ## D10-C8 cross-screen review
 Inspected current home/booking pages, shared header/progress, global stylesheet and browser suite. Found cascade specificity risk on destructive hover, duplicate positioning and control definitions, inconsistent radio marker and text-input focus distinction. Consolidated shared control geometry, semantic hover colours, native radio markers, redundant CSS and mobile dock positioning. Added hover/geometry regression assertions. No business/API changes. New CI pending.
+
+## Final acceptance: copy feedback
+Candidate observed persistent copy-success panel. Replaced it with a 2.5-second in-button success state and polite screen-reader status; clipboard failure retains actionable fallback. Timer is reset on repeat clicks, credential refresh and unmount; stale async responses are ignored. Browser regression uses controlled clipboard success/failure and verifies restoration. Fresh CI pending; actual OS clipboard still a manual check.

@@ -216,3 +216,5 @@ legend,.section-heading { font-size:26px; font-weight:750; line-height:1.2; lett
 .cancellation-receipt svg { flex-shrink:0; color:var(--accent); }
 .cancellation-receipt p { margin:4px 0 0; font-size:14px; color:var(--muted); }
 .cancelled-actions { margin-top:22px; }
+
+.copy-fallback { margin:10px 0 0; font-size:13px; color:var(--error); overflow-wrap:anywhere; }

@@ -100,6 +100,18 @@ async function cancel(page){
  await writeFile(out+'/performance.json',JSON.stringify({environment:'CI Chromium, production build, loopback; single sample, not field Core Web Vitals',navigation,confirmationMs},null,2));console.log('Observed timing sample:',JSON.stringify({navigation,confirmationMs}));
  const link=page.url();assert.ok(new URL(link).hash.length>40);
  await managementLayout(page,'confirmed');
+ // Deterministic clipboard failure/success; no private credential is logged.
+ await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw new Error('Clipboard unavailable');}}}));
+ await click(page,'Copy private link');await visible(page.getByRole('alert').filter({hasText:'Could not copy automatically'}));
+ await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>{if(value!==window.location.href)throw Error('Unexpected clipboard value');}}}));
+ const copyButton=page.getByRole('button',{name:'Copy private link',exact:true});
+ const summaryHeight=await page.locator('.management-summary').evaluate(el=>el.getBoundingClientRect().height);
+ await click(page,'Copy private link');await visible(copyButton.getByText('Link copied',{exact:true}));
+ const copiedHeight=await page.locator('.management-summary').evaluate(el=>el.getBoundingClientRect().height);
+ assert.ok(copiedHeight<=summaryHeight,'Copy success must not add a persistent panel');
+ await visible(copyButton.getByText('Copy private link',{exact:true}));
+ assert.equal(await page.getByRole('alert').filter({hasText:'Could not copy automatically'}).count(),0);
+
  await page.reload();await visible(page.getByRole('heading',{name:'You’re booked.'}));
  const other=await context.newPage();await other.goto(link);await visible(other.getByRole('heading',{name:'You’re booked.'}));
  await click(other,'Cancel appointment');await visible(other.getByRole('dialog',{name:'Cancel your appointment?'}));
