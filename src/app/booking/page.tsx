@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { CalendarDays, CheckCircle2, ShieldCheck, XCircle, ArrowLeft, Copy } from 'lucide-react';
 import type { PrivateBooking } from '../../lib/booking';
@@ -46,7 +47,7 @@ export default function BookingPage() {
   const booking=state.kind==='ready'?state.booking:null;
   const slot=booking?{id:booking.slotId,startsAt:booking.startsAt,endsAt:booking.endsAt}:null;
   return <><header className="header"><div className="brand">fixora.</div><span className="tagline">Private booking</span></header>
-    <main className="shell private-shell"><a className="back-action" href="/"><ArrowLeft size={17}/> Book a diagnosis</a>
+    <main className="shell private-shell"><Link className="back-action" href="/"><ArrowLeft size={17} aria-hidden="true"/> Book a diagnosis</Link>
       <div className="panel private-panel">
         {state.kind==='loading'&&<p role="status">Loading your booking…</p>}
         {state.kind==='invalid'&&<><h1>Booking link unavailable</h1><p>This link is incomplete or invalid. Reopen your original private booking link.</p></>}

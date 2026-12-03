@@ -34,6 +34,12 @@ jobs:
           node-version: '22'
       - name: Install locked dependencies
         run: npm ci
+      - name: Capture dependency audit (review required before release)
+        run: npm audit --json > dependency-audit.json || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dependency-audit
+          path: dependency-audit.json
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test

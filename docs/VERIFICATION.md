@@ -19,3 +19,6 @@ Candidate reported Docker could not bind 127.0.0.1:5432; subsequent migration an
 CI runs 47066199687 and 47066192928 passed at a5c6e281d2eb021ab9ce9aff3d763ffe9a14b4d0; PR #6 merged. Build without credentials, HTTP booking concurrency and retry checks passed. Local Windows port correction still pending confirmation.
 ## D05
 Private credential retrieval/cancellation, management page, fragment-based link and HTTP tests implemented. CI and local browser verification pending. Restart persistence test and contact form are remaining scope.
+
+## D05 candidate local verification
+Candidate reported npm ci success, Docker healthy on 127.0.0.1:5433, typecheck success, 8/8 unit tests passing, production build success and dev server ready. BUG-002 and BUG-003 original symptoms resolved. Latest migration/seed and browser journey not yet confirmed. ESLint reported one internal anchor navigation error; replaced anchor with Next Link (BUG-004), rerun pending. npm audit summary reports 4 moderate and 1 high vulnerabilities; advisory details and remediation pending. Do not use forced upgrades without review.
