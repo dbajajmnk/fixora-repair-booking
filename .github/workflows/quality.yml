@@ -1,0 +1,102 @@
+name: Foundation quality
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main, 'feature/**']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: fixora_test
+          POSTGRES_USER: fixora
+          POSTGRES_PASSWORD: ci_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fixora -d fixora_test"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://fixora:ci_only@localhost:5432/fixora_test
+      TEST_DATABASE_URL: postgresql://fixora:ci_only@localhost:5432/fixora_test
+      NEXT_TELEMETRY_DISABLED: '1'
+      BOOKING_TOKEN_KEY: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Capture dependency audit (review required before release)
+        run: |
+          npm audit --json > dependency-audit.json || true
+          npm audit --omit=dev --json > production-audit.json || true
+          node -e "for(const f of ['dependency-audit.json','production-audit.json']){const a=require('./'+f);if(!a.metadata)throw Error('Audit unavailable');console.log(f,JSON.stringify(a.metadata.vulnerabilities));for(const [name,v] of Object.entries(a.vulnerabilities||{}))console.log(name,v.severity,v.range,JSON.stringify(v.fixAvailable));}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dependency-audit
+          path: |
+            dependency-audit.json
+            production-audit.json
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - name: Verify migration and seed
+        run: |
+          printf 'DATABASE_URL=%s\n' "$DATABASE_URL" > .env
+          npm run db:migrate
+          npm run db:migrate
+          npm run db:seed
+          npm run db:seed
+          node --import tsx scripts/verify-seed.ts
+      - run: npm run test:db
+      - name: Build without runtime database configuration
+        run: |
+          mv .env .env.ci-temp
+          trap 'mv .env.ci-temp .env' EXIT
+          env -u DATABASE_URL -u BOOKING_TOKEN_KEY npm run build
+      - name: Verify live HTTP APIs
+        run: |
+          node node_modules/next/dist/bin/next start --hostname 127.0.0.1 > /tmp/fixora-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do if curl --fail --silent http://127.0.0.1:3000/api/services >/dev/null; then break; fi; sleep 1; done
+          node --import tsx scripts/verify-api.ts
+          node --import tsx scripts/verify-booking-api.ts
+          node --import tsx scripts/verify-private-api.ts
+      - name: Verify server restart persistence
+        run: node scripts/verify-restart.cjs
+      - name: Install isolated browser verification tools
+        run: |
+          npm install --prefix /tmp/fixora-browser --no-audit --no-fund --save-exact playwright@1.56.1 @axe-core/playwright@4.10.2
+          /tmp/fixora-browser/node_modules/.bin/playwright install --with-deps chromium
+      - name: Browser verification
+        run: |
+          node node_modules/next/dist/bin/next start --hostname 127.0.0.1 > /tmp/fixora-browser-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do if curl --fail --silent http://127.0.0.1:3000/api/services >/dev/null; then break; fi; sleep 1; done
+          NODE_PATH=/tmp/fixora-browser/node_modules node scripts/browser-verify.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-visuals
+          path: /tmp/fixora-visuals
+          if-no-files-found: ignore
+
+      - name: Enforce tracked lockfile
+        run: |
+          git ls-files --error-unmatch package-lock.json
+          git diff --exit-code -- package-lock.json
+      - name: Enforce production security gate
+        run: npm audit --omit=dev --audit-level=high
+      - name: Enforce full dependency security gate
+        run: npm audit --audit-level=high
