@@ -14,3 +14,5 @@ The original assessment takes precedence. Deliver a small, polished product, not
 
 ## UI consistency guardrails
 Use existing CSS tokens and native semantics. DRY: one primary-action style shared by booking, copy and modal controls; context classes handle width/layout only. Single responsibility: selection styling is separate from keyboard focus; business logic remains unchanged. KISS: plain action labels without redundant forward arrows, native controls and no UI framework. YAGNI: no speculative component hierarchy, theme system or additional dependencies. Retain meaningful navigation/status icons and visible keyboard focus. Validate pointer vs keyboard selection and primary action appearance in browser regression.
+
+Text fields: one fixed-width border for default, focused and invalid states. Invalid focus retains red border and adds a subtle fill; inline error and aria-invalid remain. Forced-colors mode retains an explicit system focus indicator. Native browser autocomplete is intentional, not an application modal.

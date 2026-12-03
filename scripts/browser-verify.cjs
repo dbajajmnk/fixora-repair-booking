@@ -76,6 +76,21 @@ async function cancel(page){
  await page.screenshot({path:out+'/appointments.png',fullPage:true});
  await page.locator('.slot-option').first().click();await click(page,'Continue to details');
  await click(page,'Confirm appointment');await visible(page.getByText('Enter a name of 1–100 characters.'));
+ const nameField=page.getByLabel('Full name'),emailField=page.getByLabel('Email address');
+ assert.ok(await nameField.evaluate(el=>el===document.activeElement),'Validation focuses first invalid field');
+ for(const field of [nameField,emailField]){
+   assert.equal(await field.getAttribute('aria-invalid'),'true');
+   assert.ok(await field.evaluate(el=>getComputedStyle(el).borderTopColor==='rgb(155, 48, 40)'));
+   assert.equal(await field.evaluate(el=>getComputedStyle(el).outlineStyle),'none','No separate input outline');
+ }
+ await page.keyboard.press('Tab');
+ assert.ok(await emailField.evaluate(el=>el===document.activeElement),'Keyboard reaches email');
+ assert.ok(await emailField.evaluate(el=>getComputedStyle(el).backgroundColor==='rgb(255, 246, 244)'),'Focused invalid input has distinct fill');
+ await page.screenshot({path:out+'/details-validation.png',fullPage:true});
+ await nameField.fill('Demo Customer');
+ assert.ok(await nameField.evaluate(el=>getComputedStyle(el).borderTopColor==='rgb(23, 106, 176)'),'Valid focused input has single focus border');
+ assert.equal(await nameField.evaluate(el=>getComputedStyle(el).outlineStyle),'none');
+
  await page.getByLabel('Full name').fill('Demo Customer');await page.getByLabel('Email address').fill('demo@example.test');
  await actionVisible(page,'Confirm appointment');await primaryStyle(page,'Confirm appointment');await audit(page,'details');console.log('Details axe check passed');await width(page);await page.screenshot({path:out+'/details.png',fullPage:true});
  const navigation=await page.evaluate(()=>{const n=performance.getEntriesByType('navigation')[0];return {domContentLoadedMs:Math.round(n.domContentLoadedEventEnd),loadMs:Math.round(n.loadEventEnd),responseStartMs:Math.round(n.responseStart),transferBytes:n.transferSize};});
