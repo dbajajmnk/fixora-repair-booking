@@ -9,7 +9,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     services:
       postgres:
         image: postgres:16
@@ -35,11 +35,17 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
       - name: Capture dependency audit (review required before release)
-        run: npm audit --json > dependency-audit.json || true
+        run: |
+          npm audit --json > dependency-audit.json || true
+          npm audit --omit=dev --json > production-audit.json || true
+          node -e "for(const f of ['dependency-audit.json','production-audit.json']){const a=require('./'+f);if(!a.metadata)throw Error('Audit unavailable');console.log(f,JSON.stringify(a.metadata.vulnerabilities));for(const [name,v] of Object.entries(a.vulnerabilities||{}))console.log(name,v.severity,v.range,JSON.stringify(v.fixAvailable));}"
+
       - uses: actions/upload-artifact@v4
         with:
           name: dependency-audit
-          path: dependency-audit.json
+          path: |
+            dependency-audit.json
+            production-audit.json
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
@@ -66,5 +72,24 @@ jobs:
           node --import tsx scripts/verify-api.ts
           node --import tsx scripts/verify-booking-api.ts
           node --import tsx scripts/verify-private-api.ts
+      - name: Install isolated browser verification tools
+        run: |
+          npm install --prefix /tmp/fixora-browser --no-audit --no-fund --save-exact playwright@1.56.1 @axe-core/playwright@4.10.2
+          /tmp/fixora-browser/node_modules/.bin/playwright install --with-deps chromium
+      - name: Browser verification
+        run: |
+          node node_modules/next/dist/bin/next start --hostname 127.0.0.1 > /tmp/fixora-browser-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do if curl --fail --silent http://127.0.0.1:3000/api/services >/dev/null; then break; fi; sleep 1; done
+          NODE_PATH=/tmp/fixora-browser/node_modules node scripts/browser-verify.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-visuals
+          path: /tmp/fixora-visuals
+          if-no-files-found: ignore
+      - name: Verify server restart persistence
+        run: node scripts/verify-restart.cjs
       - name: Enforce tracked lockfile
         run: git ls-files --error-unmatch package-lock.json

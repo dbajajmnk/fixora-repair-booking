@@ -37,3 +37,8 @@ Shared header and progress, responsive stylesheet, clearer stage headings, servi
 CI runs 47077454248 and 47077414871 passed; PR #12 merged into dev. Browser visual acceptance remains pending.
 ## D08
 Session-scoped pending submission recovery, request timeout, focus navigation, skip link and cancellation focus handling implemented. Storage tests added; CI and browser acceptance pending. Pending request data includes fictional contact details and a confidential retry key; it is kept in sessionStorage only during unresolved submissions, cleared after definitive results, not logged. Closing a tab or clearing storage may lose recovery data; no cross-device recovery. Storage failure blocks sending a new request rather than silently losing retry protection. No auto-submit after reload.
+
+## D08 acceptance
+CI runs 47078081725 and 47078045966 passed; PR #14 merged.
+## D09
+Added isolated pinned browser tool installation, Chromium checks, axe scans, responsive screenshots, conflict and lost-response replay checks, server restart verification and full/production audit summaries. Execution pending. Browser tooling is installed separately from the application lockfile. Screenshot artifacts use fictional contacts only and exclude browser address bars. No performance or accessibility score claimed. Dependency remediation pending advisory review.
