@@ -14,3 +14,6 @@ Original effort sources: unexplained service names, repeated contact input after
 
 ## Verification
 Check 320, 375, 390, 768, 1024 and 1440px, keyboard order, zoom, contrast, loading/empty/error/conflict/confirmed/cancelled states. Visual and browser acceptance pending; no claimed Lighthouse or accessibility scores.
+
+## Booking management refinement
+Desktop confirmation and cancelled views use two panels within the same 1120px shell as the main journey: appointment/customer details on the left, fee, private-link guidance and actions on the right. At 850px and below the panels stack in semantic reading order. Error/loading views remain compact. Cancellation dialogs retain native modal behavior. Browser acceptance covers layout at 320/390/768/1024/1440px and desktop action visibility; results pending at authoring.

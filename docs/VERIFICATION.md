@@ -62,3 +62,6 @@ Evaluator README, database documentation, acceptance summary and candidate demon
 
 ## D10-C1 cancellation refinement
 PR #21 merged after both integration runs 47088156614 and 47088146144 passed. Native confirmation and success dialogs added with safe initial focus, Escape dismissal, pending request guard, retryable failure, explicit return home and preserved private history. Browser suite extended for dismissal, focus restoration, injected failure, successful retry, success dialog, home navigation and original-link reopening. New CI pending; no backend schema or dependency changes.
+
+## D10-C2
+Cancellation modal runs 47090845855 and 47090808885 passed; PR #23 merged. Candidate screenshot confirms local phone booking, fee and IST details. Candidate requested desktop-specific layout; implemented two-column booking management with stacked mobile layout, clear Back to home navigation and visible desktop cancellation. Added geometry checks, viewport overflow checks, desktop action reachability and mobile/desktop axe/screenshot coverage for both confirmed and cancelled pages. New CI pending. No API, database or dependency changes.

@@ -12,6 +12,16 @@ async function audit(page,label){
 }
 async function actionVisible(page,name){const b=page.getByRole('button',{name,exact:true});await visible(b);assert.ok(await b.evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth;}),'Primary action must be in mobile viewport');}
 async function width(page){assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'horizontal overflow');}
+async function managementLayout(page,state){
+ for(const w of [320,390,768,1024,1440]){
+  await page.setViewportSize({width:w,height:900});await width(page);
+  const layout=await page.evaluate(()=>{const left=document.querySelector('.management-details').getBoundingClientRect();const right=document.querySelector('.management-summary').getBoundingClientRect();return {sideBySide:right.left>=left.right-1,stacked:right.top>=left.bottom-1};});
+  assert.ok(w>850?layout.sideBySide:layout.stacked,'Expected management layout at '+w);
+  if(w===1440&&state==='confirmed'){await page.evaluate(()=>scrollTo(0,0));await actionVisible(page,'Cancel appointment');}
+  if(w===390||w===1440){await audit(page,state+' '+w);await page.screenshot({path:out+'/'+state+'-'+w+'.png',fullPage:true});}
+ }
+ await page.setViewportSize({width:390,height:844});
+}
 async function service(page,kind='phone'){
  await page.goto(base);await visible(page.locator('.service').filter({has:page.locator('input[name=service][value='+kind+']')}));
  await page.locator('input[name=service][value='+kind+']').focus();
@@ -52,7 +62,7 @@ async function cancel(page){
  const confirmationMs=Math.round(performance.now()-submitStarted);
  await writeFile(out+'/performance.json',JSON.stringify({environment:'CI Chromium, production build, loopback; single sample, not field Core Web Vitals',navigation,confirmationMs},null,2));console.log('Observed timing sample:',JSON.stringify({navigation,confirmationMs}));
  const link=page.url();assert.ok(new URL(link).hash.length>40);
- await audit(page,'confirmed');await width(page);await page.screenshot({path:out+'/confirmed.png',fullPage:true});
+ await managementLayout(page,'confirmed');
  await page.reload();await visible(page.getByRole('heading',{name:'You’re booked.'}));
  const other=await context.newPage();await other.goto(link);await visible(other.getByRole('heading',{name:'You’re booked.'}));
  await click(other,'Cancel appointment');await visible(other.getByRole('dialog',{name:'Cancel your appointment?'}));
@@ -70,7 +80,7 @@ async function cancel(page){
  await click(other,'Return to home');await other.waitForURL(base+'/');await visible(other.locator('.service').first());
  await other.goto(link);await visible(other.getByRole('heading',{name:'Your booking is cancelled.'}));
  await page.reload();await visible(page.getByRole('heading',{name:'Your booking is cancelled.'}));
- await audit(page,'cancelled');await page.screenshot({path:out+'/cancelled.png',fullPage:true});await other.close();
+ await managementLayout(page,'cancelled');await other.close();
  // Real competing requests from two isolated browser sessions.
  const rivalContext=await browser.newContext({viewport:{width:390,height:844}});const rival=await rivalContext.newPage();
  await service(page);await service(rival,'laptop');await details(page);await details(rival);

@@ -180,3 +180,24 @@ legend,.section-heading { font-size:26px; font-weight:750; line-height:1.2; lett
 .dialog-error { color:#9b3028; background:#fff3f1; padding:12px; border-radius:10px; }
 .home-action { display:inline-flex; align-items:center; gap:8px; text-decoration:none; margin:12px 12px 0 0; }
 @media(max-width:400px) { .booking-dialog { padding:20px; border-radius:18px; } }
+
+/* Booking management shares the main journey's desktop width and visual tokens. */
+.management-shell { max-width:1120px; }
+.management-grid { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); gap:22px; align-items:start; margin-top:18px; }
+.management-grid .private-panel { margin:0; padding:28px; }
+.management-details h1 { overflow-wrap:anywhere; }
+.management-details .private-facts { margin-bottom:0; }
+.management-summary h2 { margin:0; font-size:23px; letter-spacing:-.7px; }
+.management-summary .eyebrow { margin-bottom:8px; }
+.management-fee { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 0 0; }
+.management-fee span { font-size:14px; color:var(--muted); }
+.management-fee strong { font-size:32px; line-height:1.2; letter-spacing:-1px; font-variant-numeric:tabular-nums; }
+.management-summary>.muted { font-size:14px; margin:8px 0 0; }
+.management-summary .private-link-panel { margin:20px 0 16px; padding:16px; }
+.management-summary .private-link-panel h2 { font-size:18px; }
+.management-actions { display:grid; gap:8px; }
+.management-actions .secondary-action,.management-actions .back-action,.management-actions .home-action { width:100%; margin:0; justify-content:center; text-align:center; }
+.management-actions .danger-action { min-height:48px; }
+.management-summary .state { margin-bottom:0; }
+@media(max-width:850px) { .management-grid { grid-template-columns:minmax(0,1fr); gap:16px; } .management-grid .private-panel { padding:22px; } }
+@media(max-width:400px) { .management-grid .private-panel { padding:17px; } }
