@@ -11,3 +11,6 @@ Transactional booking endpoint, idempotency, token encryption and HTTP test scri
 
 ## BUG-002
 Candidate reported a local build failure at route configuration collection with DATABASE_URL missing. Replaced eager initialization with lazy accessors, added a configuration unit test and changed CI to build without runtime credentials. Configured project-specific Turbopack root. Fix verification pending.
+
+## BUG-003 — Windows host port binding
+Candidate reported Docker could not bind 127.0.0.1:5432; subsequent migration and seed failed. Exact Windows reservation or process ownership is not established. Compose now defaults to configurable POSTGRES_PORT=5433; example DATABASE_URL and README updated. Internal container port and persistent volume unchanged. Local Docker startup, migration and seed verification pending.
