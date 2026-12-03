@@ -11,3 +11,10 @@ The original assessment takes precedence. Deliver a small, polished product, not
 - Git: feature PRs into dev; verified release into main; meaningful commits, lockfile, no secrets, concise README and verification evidence.
 - Definition of done: source committed, applicable checks executed, results recorded, review completed, no critical defects, documentation aligned. Unexecuted checks are pending, not passes.
 - Disclose material AI assistance and actual candidate contributions; never fabricate evidence.
+
+## UI consistency guardrails
+Use existing CSS tokens and native semantics. DRY: one primary-action style shared by booking, copy and modal controls; context classes handle width/layout only. Single responsibility: selection styling is separate from keyboard focus; business logic remains unchanged. KISS: plain action labels without redundant forward arrows, native controls and no UI framework. YAGNI: no speculative component hierarchy, theme system or additional dependencies. Retain meaningful navigation/status icons and visible keyboard focus. Validate pointer vs keyboard selection and primary action appearance in browser regression.
+
+Text fields: one fixed-width border for default, focused and invalid states. Invalid focus retains red border and adds a subtle fill; inline error and aria-invalid remain. Forced-colors mode retains an explicit system focus indicator. Native browser autocomplete is intentional, not an application modal.
+
+Shared controls use 48px minimum height and a common radius; back links remain lightweight 44px controls. Native radios share one visible check marker and one card keyboard focus indicator. Destructive actions retain their semantic red hover state. Responsive positioning rules have a single effective declaration per state. Avoid adding a component abstraction unless duplicated behavior warrants it.

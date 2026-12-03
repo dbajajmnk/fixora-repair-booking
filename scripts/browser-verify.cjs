@@ -31,6 +31,19 @@ async function managementLayout(page,state){
  }
  await page.setViewportSize({width:390,height:844});
 }
+async function selectionStyle(page,card,radio){
+ await card.click();assert.ok(await radio.isChecked());
+ assert.equal(await card.evaluate(el=>getComputedStyle(el).boxShadow),'none','No redundant selection shadow');
+ assert.equal(await card.evaluate(el=>getComputedStyle(el).outlineStyle),'none','Pointer selection must not show keyboard outline');
+ // Establish keyboard modality, then refocus the native radio.
+ await page.keyboard.press('Tab');await radio.focus();
+ assert.equal(await card.evaluate(el=>getComputedStyle(el).outlineStyle),'solid','Keyboard focus must remain visible');
+}
+async function primaryStyle(page,name){
+ const button=page.getByRole('button',{name,exact:true});
+ assert.equal(await button.locator('svg').count(),0,'Primary action has no decorative arrow');
+ assert.ok(await button.evaluate(el=>el.classList.contains('primary-action')),'Shared primary action style required');
+}
 async function service(page,kind='phone'){
  await page.goto(base);await visible(page.locator('.service').filter({has:page.locator('input[name=service][value='+kind+']')}));
  await page.locator('input[name=service][value='+kind+']').focus();
@@ -58,13 +71,28 @@ async function cancel(page){
   await page.setViewportSize({width:w,height:900});await width(page);
   await page.screenshot({path:out+'/service-'+w+'.png',fullPage:true});
  }
- await page.setViewportSize({width:390,height:844});await actionVisible(page,'Find appointments');await audit(page,'service');console.log('Service responsive and axe checks passed');
- await service(page);await actionVisible(page,'Continue to details');await audit(page,'appointments');console.log('Appointment axe check passed');await width(page);
+ await page.setViewportSize({width:390,height:844});await actionVisible(page,'Find appointments');await primaryStyle(page,'Find appointments');await selectionStyle(page,page.locator('.service').first(),page.locator('input[name=service]').first());await audit(page,'service');console.log('Service responsive and axe checks passed');
+ await service(page);await actionVisible(page,'Continue to details');await primaryStyle(page,'Continue to details');await selectionStyle(page,page.locator('.slot-option').first(),page.locator('input[name=slot]').first());await audit(page,'appointments');console.log('Appointment axe check passed');await width(page);
  await page.screenshot({path:out+'/appointments.png',fullPage:true});
  await page.locator('.slot-option').first().click();await click(page,'Continue to details');
  await click(page,'Confirm appointment');await visible(page.getByText('Enter a name of 1–100 characters.'));
+ const nameField=page.getByLabel('Full name'),emailField=page.getByLabel('Email address');
+ assert.ok(await nameField.evaluate(el=>el===document.activeElement),'Validation focuses first invalid field');
+ for(const field of [nameField,emailField]){
+   assert.equal(await field.getAttribute('aria-invalid'),'true');
+   assert.ok(await field.evaluate(el=>getComputedStyle(el).borderTopColor==='rgb(155, 48, 40)'));
+   assert.equal(await field.evaluate(el=>getComputedStyle(el).outlineStyle),'none','No separate input outline');
+ }
+ await page.keyboard.press('Tab');
+ assert.ok(await emailField.evaluate(el=>el===document.activeElement),'Keyboard reaches email');
+ assert.ok(await emailField.evaluate(el=>getComputedStyle(el).backgroundColor==='rgb(255, 246, 244)'),'Focused invalid input has distinct fill');
+ await page.screenshot({path:out+'/details-validation.png',fullPage:true});
+ await nameField.fill('Demo Customer');
+ assert.ok(await nameField.evaluate(el=>getComputedStyle(el).borderTopColor==='rgb(23, 106, 176)'),'Valid focused input has single focus border');
+ assert.equal(await nameField.evaluate(el=>getComputedStyle(el).outlineStyle),'none');
+
  await page.getByLabel('Full name').fill('Demo Customer');await page.getByLabel('Email address').fill('demo@example.test');
- await actionVisible(page,'Confirm appointment');await audit(page,'details');console.log('Details axe check passed');await width(page);await page.screenshot({path:out+'/details.png',fullPage:true});
+ await actionVisible(page,'Confirm appointment');await primaryStyle(page,'Confirm appointment');await audit(page,'details');console.log('Details axe check passed');await width(page);await page.screenshot({path:out+'/details.png',fullPage:true});
  const navigation=await page.evaluate(()=>{const n=performance.getEntriesByType('navigation')[0];return {domContentLoadedMs:Math.round(n.domContentLoadedEventEnd),loadMs:Math.round(n.loadEventEnd),responseStartMs:Math.round(n.responseStart),transferBytes:n.transferSize};});
  const submitStarted=performance.now();
  const [created]=await Promise.all([page.waitForResponse(res=>new URL(res.url()).pathname==='/api/bookings'&&res.request().method()==='POST'),click(page,'Confirm appointment')]);assert.equal(created.status(),201,'Browser happy-path booking response');await visible(page.getByRole('heading',{name:'You’re booked.'}));
@@ -80,6 +108,9 @@ async function cancel(page){
  await other.waitForFunction(()=>document.activeElement.textContent==='Cancel appointment');
  await click(other,'Cancel appointment');await click(other,'Keep my appointment');await other.getByRole('dialog').waitFor({state:'hidden'});
  await click(other,'Cancel appointment');await audit(other,'cancel confirmation dialog');await width(other);
+ const destructive=other.getByRole('button',{name:'Yes, cancel appointment'});
+ await destructive.hover();assert.equal(await destructive.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(128, 37, 31)','Destructive hover must remain red');
+ const safe=other.getByRole('button',{name:'Keep my appointment'});assert.equal(await safe.evaluate(el=>getComputedStyle(el).minHeight),await destructive.evaluate(el=>getComputedStyle(el).minHeight));
  await other.screenshot({path:out+'/cancel-confirm-dialog.png',fullPage:true});
  // Failed cancellation must retain a recoverable confirmation dialog.
  await other.route('**/api/bookings/cancel',route=>route.fulfill({status:503,contentType:'application/json',body:'{"error":{"code":"TEMPORARILY_UNAVAILABLE"}}'}));
