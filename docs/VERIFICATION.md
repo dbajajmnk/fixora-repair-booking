@@ -1,7 +1,5 @@
 # Verification ledger
-## G01 foundation
-Static inspection: partial unique confirmed-slot index, nonoverlap exclusion constraint and unique idempotency key.
-## G01-C quality infrastructure
-Implemented Node test runner suites (unit and real PostgreSQL), seed assertions, ESLint, Prettier and a GitHub Actions workflow. Database tests use a dedicated fixora_test database with isolated random schemas and delete only the schema created by that test. SQL-level concurrency, cancellation/rebook and duplicate-key tests do not yet prove API-level retry or authorization behavior.
-CI can generate a lockfile artifact on bootstrap but explicitly fails its final lockfile gate until the lockfile is committed. Formatting configuration is supplied; formatting check is not yet a CI gate pending baseline formatting.
-Actual runtime results: not yet observed. No tests claimed passed. Browser tests, full API tests and dependency audit remain pending.
+## Accepted foundation
+Commit 6c3a4b177327be0c113aef5819bbc259ef20bf22: CI runs 47060933429 and 47060924368 passed. Prior inspected run 47058769454 passed lint, typecheck, two unit and two PostgreSQL tests, repeat migrations and seed, production build; only missing tracked lockfile failed. Candidate generated and committed lockfile locally and confirmed startup and clean incognito hydration. PR #2 merged into dev.
+## D03
+Live public service and availability routes, client states, IST formatting and HTTP verification script implemented. CI execution pending at authoring time. No booking submission or token authorization yet. Browser verification of D03 and formatting baseline remain pending.

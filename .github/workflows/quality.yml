@@ -31,18 +31,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install dependencies
-        run: |
-          if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
-      - name: Check lockfile
-        run: |
-          if ! git ls-files --error-unmatch package-lock.json >/dev/null 2>&1; then
-            echo "::warning::Lockfile not committed; generated copy is available as artifact. Release is blocked."
-          fi
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dependency-lockfile
-          path: package-lock.json
+      - name: Install locked dependencies
+        run: npm ci
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
@@ -56,5 +46,12 @@ jobs:
           node --import tsx scripts/verify-seed.ts
       - run: npm run test:db
       - run: npm run build
+      - name: Verify live HTTP APIs
+        run: |
+          npm run start -- --hostname 127.0.0.1 > /tmp/fixora-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do if curl --fail --silent http://127.0.0.1:3000/api/services >/dev/null; then break; fi; sleep 1; done
+          node --import tsx scripts/verify-api.ts
       - name: Enforce tracked lockfile
         run: git ls-files --error-unmatch package-lock.json
