@@ -89,18 +89,25 @@ export default function BookingPage() {
           <dl className="private-facts"><div><dt>Customer</dt><dd>{booking.name}</dd></div><div><dt>Email</dt><dd>{booking.email}</dd></div></dl>
           </section>
           <aside className="panel private-panel management-summary" aria-labelledby="management-summary-heading">
-          <p className="eyebrow">YOUR VISIT</p><h2 id="management-summary-heading">Booking summary</h2>
-          <div className="management-fee"><span>Diagnosis fee</span><strong>{formatFee(booking.pricePaise)}</strong></div>
-          <p className="muted">Fixed diagnosis fee, not a final repair quote. No payment collected.</p>
-          <div className="private-link-panel"><h2>Save your private link</h2><p className="notice"><ShieldCheck size={20} aria-hidden="true"/> {booking.status==='CANCELLED'?'Keep this link private. Anyone with it can view this booking.':'Keep this link private. Anyone with it can view or cancel this booking.'}</p>
-          <button className="secondary-action copy-action" onClick={async()=>{try{await navigator.clipboard.writeText(window.location.href);setNotice('Private link copied.');}catch{setNotice('Copy the link from your browser address bar.');}}}><Copy size={16} aria-hidden="true"/> Copy private link</button></div>
-          <div className="management-actions">
-          {booking.canCancel&&<button className="secondary-action danger-action" ref={cancelButton} disabled={busy} onClick={()=>{setCancelError('');setModal('confirm');}}>Cancel appointment</button>}
-          {booking.status==='CANCELLED'&&<Link className="primary-action home-action" href="/"><Home size={18} aria-hidden="true"/> Return to home</Link>}
-          {booking.status==='CONFIRMED'&&!booking.canCancel&&<p className="muted">Online cancellation closes when the appointment starts.</p>}
-          <button className="back-action" disabled={busy} onClick={()=>setAttempt(n=>n+1)}>Refresh booking status</button>
-          </div>
-          {notice&&<p role="status" className="state">{notice}</p>}
+          {booking.status==='CANCELLED'?<>
+            <p className="eyebrow">YOUR APPOINTMENT</p><h2 id="management-summary-heading">Cancellation summary</h2>
+            <div className="management-fee"><span>Cancellation charges</span><strong>{formatFee(0)}</strong></div>
+            <div className="cancellation-receipt"><CheckCircle2 size={22} aria-hidden="true"/><div><strong>Appointment released</strong><p>No payment was collected. You can book another diagnosis whenever you need one.</p></div></div>
+            <p className="muted">Original diagnosis fee: {formatFee(booking.pricePaise)}.</p>
+            <div className="management-actions cancelled-actions"><Link className="primary-action home-action" href="/"><Home size={18} aria-hidden="true"/> Return to home</Link></div>
+          </>:<>
+            <p className="eyebrow">YOUR VISIT</p><h2 id="management-summary-heading">Booking summary</h2>
+            <div className="management-fee"><span>Diagnosis fee</span><strong>{formatFee(booking.pricePaise)}</strong></div>
+            <p className="muted">Fixed diagnosis fee, not a final repair quote. No payment collected.</p>
+            <div className="private-link-panel"><h2>Save your private link</h2><p className="notice"><ShieldCheck size={20} aria-hidden="true"/> Keep this link private. Anyone with it can view or cancel this booking.</p>
+            <button className="secondary-action copy-action" onClick={async()=>{try{await navigator.clipboard.writeText(window.location.href);setNotice('Private link copied.');}catch{setNotice('Copy the link from your browser address bar.');}}}><Copy size={16} aria-hidden="true"/> Copy private link</button></div>
+            <div className="management-actions">
+              {booking.canCancel&&<button className="secondary-action danger-action" ref={cancelButton} disabled={busy} onClick={()=>{setCancelError('');setModal('confirm');}}>Cancel appointment</button>}
+              {!booking.canCancel&&<p className="muted">Online cancellation closes when the appointment starts.</p>}
+              <button className="back-action" disabled={busy} onClick={()=>setAttempt(n=>n+1)}>Refresh booking status</button>
+            </div>
+            {notice&&<p role="status" className="state">{notice}</p>}
+          </>}
           </aside>
         </>}
       </div>

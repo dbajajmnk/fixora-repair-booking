@@ -12,7 +12,16 @@ async function audit(page,label){
 }
 async function actionVisible(page,name){const b=page.getByRole('button',{name,exact:true});await visible(b);assert.ok(await b.evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth;}),'Primary action must be in mobile viewport');}
 async function width(page){assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'horizontal overflow');}
+async function cancelledState(page){
+ await visible(page.getByRole('heading',{name:'Cancellation summary'}));
+ assert.equal(await page.locator('.management-fee strong').textContent(),'₹0');
+ for(const name of ['Copy private link','Refresh booking status','Cancel appointment'])assert.equal(await page.getByRole('button',{name,exact:true}).count(),0,name+' must not appear on cancelled receipt');
+ assert.equal(await page.getByRole('heading',{name:'Save your private link'}).count(),0);
+ await visible(page.getByRole('link',{name:'Return to home',exact:true}));
+}
 async function managementLayout(page,state){
+ if(state==='cancelled')await cancelledState(page);
+ else {await visible(page.getByRole('button',{name:'Copy private link'}));await visible(page.getByRole('button',{name:'Refresh booking status'}));}
  for(const w of [320,390,768,1024,1440]){
   await page.setViewportSize({width:w,height:900});await width(page);
   const layout=await page.evaluate(()=>{const left=document.querySelector('.management-details').getBoundingClientRect();const right=document.querySelector('.management-summary').getBoundingClientRect();return {sideBySide:right.left>=left.right-1,stacked:right.top>=left.bottom-1};});
@@ -78,7 +87,8 @@ async function cancel(page){
  await click(other,'Yes, cancel appointment');await visible(other.getByRole('dialog',{name:'Appointment cancelled'}));
  await audit(other,'cancel success dialog');await other.screenshot({path:out+'/cancel-success-dialog.png',fullPage:true});
  await click(other,'Return to home');await other.waitForURL(base+'/');await visible(other.locator('.service').first());
- await other.goto(link);await visible(other.getByRole('heading',{name:'Your booking is cancelled.'}));
+ await other.goto(link);await visible(other.getByRole('heading',{name:'Your booking is cancelled.'}));await cancelledState(other);
+ await other.getByRole('link',{name:'Return to home',exact:true}).click();await other.waitForURL(base+'/');await visible(other.locator('.service').first());
  await page.reload();await visible(page.getByRole('heading',{name:'Your booking is cancelled.'}));
  await managementLayout(page,'cancelled');await other.close();
  // Real competing requests from two isolated browser sessions.
