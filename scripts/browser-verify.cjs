@@ -12,7 +12,7 @@ async function audit(page,label){
 }
 async function width(page){assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'horizontal overflow');}
 async function service(page,kind='phone'){
- await page.goto(base);await visible(page.locator('input[name=service][value='+kind+']'));
+ await page.goto(base);await visible(page.locator('.service').filter({has:page.locator('input[name=service][value='+kind+']')}));
  await page.locator('input[name=service][value='+kind+']').focus();
  await page.keyboard.press('Space');
  await click(page,'Find appointments');await visible(page.locator('.slot-option').first());
@@ -53,7 +53,7 @@ async function cancel(page){
  const rivalContext=await browser.newContext({viewport:{width:390,height:844}});const rival=await rivalContext.newPage();
  await service(page);await service(rival,'laptop');await details(page);await details(rival);
  await Promise.all([click(page,'Confirm appointment'),click(rival,'Confirm appointment')]);
- const winner=await Promise.race([page,rival].map(async p=>{await visible(p.getByRole('heading',{name:'You’re booked.'}));return p;}));
+ const winner=await Promise.any([page,rival].map(async p=>{await visible(p.getByRole('heading',{name:'You’re booked.'}));return p;}));
  const loser=winner===page?rival:page;
  await visible(loser.getByText(/That time is no longer available/));await loser.screenshot({path:out+'/conflict.png',fullPage:true});
  await loser.locator('.slot-option').first().click();await click(loser,'Continue to details');assert.equal(await loser.getByLabel('Full name').inputValue(),'Demo Customer');assert.equal(await loser.getByLabel('Email address').inputValue(),'demo@example.test');
@@ -68,4 +68,4 @@ async function cancel(page){
  await click(page,'Retry confirmation');await visible(page.getByRole('heading',{name:'You’re booked.'}));await page.unroute('**/api/bookings');await cancel(page);
  await context.close();console.log('Browser checks passed: responsive service widths, axe scans, happy path, reload, cancellation, conflict retention, lost-response replay.');
  }finally{await browser.close();}
-})().catch(()=>{console.error('Browser verification failed. Inspect CI step and local reproduction; private links are not logged.');process.exitCode=1;});
+})().catch(error=>{console.error('Browser verification failed:',String(error?.message??error).replace(/#[A-Za-z0-9_-]{43}/g,'#[REDACTED]'));process.exitCode=1;});

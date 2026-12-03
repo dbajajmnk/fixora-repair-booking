@@ -33,7 +33,16 @@ jobs:
         with:
           node-version: '22'
       - name: Install locked dependencies
-        run: npm ci
+        run: |
+          if ! npm ci; then
+            echo "::warning::Bootstrapping candidate lockfile; final gate requires it to be committed."
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+            npm ci
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: candidate-lockfile
+          path: package-lock.json
       - name: Capture dependency audit (review required before release)
         run: |
           npm audit --json > dependency-audit.json || true
@@ -65,7 +74,7 @@ jobs:
           env -u DATABASE_URL -u BOOKING_TOKEN_KEY npm run build
       - name: Verify live HTTP APIs
         run: |
-          npm run start -- --hostname 127.0.0.1 > /tmp/fixora-server.log 2>&1 &
+          node node_modules/next/dist/bin/next start --hostname 127.0.0.1 > /tmp/fixora-server.log 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do if curl --fail --silent http://127.0.0.1:3000/api/services >/dev/null; then break; fi; sleep 1; done
@@ -92,4 +101,10 @@ jobs:
       - name: Verify server restart persistence
         run: node scripts/verify-restart.cjs
       - name: Enforce tracked lockfile
-        run: git ls-files --error-unmatch package-lock.json
+        run: |
+          git ls-files --error-unmatch package-lock.json
+          git diff --exit-code -- package-lock.json
+      - name: Enforce production security gate
+        run: npm audit --omit=dev --audit-level=high
+      - name: Enforce full dependency security gate
+        run: npm audit --audit-level=high
