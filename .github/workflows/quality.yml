@@ -26,6 +26,7 @@ jobs:
       DATABASE_URL: postgresql://fixora:ci_only@localhost:5432/fixora_test
       TEST_DATABASE_URL: postgresql://fixora:ci_only@localhost:5432/fixora_test
       NEXT_TELEMETRY_DISABLED: '1'
+      BOOKING_TOKEN_KEY: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -53,5 +54,6 @@ jobs:
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do if curl --fail --silent http://127.0.0.1:3000/api/services >/dev/null; then break; fi; sleep 1; done
           node --import tsx scripts/verify-api.ts
+          node --import tsx scripts/verify-booking-api.ts
       - name: Enforce tracked lockfile
         run: git ls-files --error-unmatch package-lock.json
