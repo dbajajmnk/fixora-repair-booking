@@ -1,8 +1,16 @@
 node_modules/
 .next/
+out/
+coverage/
+playwright-report/
+test-results/
 .env*
 !.env.example
 *.tsbuildinfo
-
+next-env.d.ts
+npm-debug.log*
+*.local.log
+.DS_Store
+Thumbs.db
 dependency-audit.json
 production-audit.json

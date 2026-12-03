@@ -38,7 +38,7 @@ npm audit --omit=dev
 ```
 GitHub Actions provisions a dedicated PostgreSQL test database, verifies the locked installation, repeat migrations/seed, integration tests, production HTTP APIs, restart persistence and isolated Chromium journeys with axe scans. Browser scripts deliberately target CI fixtures; do not run against personal or production data.
 
-[Verified application CI](https://github.com/techlambda-services/fixora-repair-booking/actions/runs/47124394632) and [second workflow](https://github.com/techlambda-services/fixora-repair-booking/actions/runs/47124385204): 16 unit tests, 2 database integration tests, live API concurrency and replay, restart persistence, browser recovery and responsive checks, zero reported full/production npm audit findings. See [verification summary](docs/ACCEPTANCE.md) for exact evidence, manual checks and limitations. Check Actions for the final release commit.
+[Verified release CI](https://github.com/techlambda-services/fixora-repair-booking/actions/runs/47136906309) and [integration CI](https://github.com/techlambda-services/fixora-repair-booking/actions/runs/47136859659) passed, including the interaction consistency correction. The suite covers 16 unit tests, 2 database integration tests, live API concurrency and replay, restart persistence, browser recovery and responsive checks. See [verification note](docs/VERIFICATION.md) for observed results and limits; check Actions for the final commit.
 
 ## Architecture and decisions
 
@@ -48,7 +48,7 @@ Next.js App Router, React, TypeScript, CSS, PostgreSQL, pg and Drizzle schema ma
 2. **One shared technician:** transaction-scoped request-key lock, slot-row lock and partial unique index ensure at most one confirmed booking per slot across both services. Same-key replay with the same normalized payload returns the original receipt; a changed payload is rejected.
 3. **Private self-service:** random 256-bit credential in a URL fragment, stored as digest plus authenticated encrypted ciphertext for replay. Private endpoints require a bearer credential; future cancellation releases capacity and preserves history.
 
-See [API](docs/API.md), [booking engine](docs/BOOKING-ENGINE.md), [database](docs/DATABASE.md) and [design rationale](docs/DESIGN.md).
+See [architecture and API contracts](docs/ARCHITECTURE.md) and [design rationale](docs/DESIGN.md).
 
 ## Reduce customer and staff effort
 
@@ -60,6 +60,6 @@ Assumptions: the shop has one technician, appointment availability is a live sna
 
 ## AI assistance
 
-ChatGPT assisted substantially with planning, architecture, code, tests, GitHub changes, diagnostics and documentation. The candidate selected the repository/stack workflow, generated and committed the initial lockfile, ran Windows/Docker setup, corrected the local environment port and verified seed, build and dev startup and incognito hydration. The candidate also identified redundant selection/input borders, unnecessary button arrows, and persistent copy feedback; they confirmed the revised copy feedback locally. The later security-remediated lockfile and CI implementation were assisted. No claim of unaided implementation or manually verified results not actually observed. Candidate review and demonstration recording remain separate submission tasks.
+ChatGPT assisted substantially with planning, architecture, code, tests, GitHub changes, diagnostics and documentation. The candidate selected the repository/stack workflow, generated and committed the initial lockfile, ran Windows/Docker setup, corrected the local environment port and verified seed, build and dev startup and incognito hydration. The candidate also identified redundant selection/input borders, unnecessary button arrows, and persistent copy feedback; they confirmed the revised copy feedback and shared interaction-border correction locally. The later security-remediated lockfile and CI implementation were assisted. No claim of unaided implementation or manually verified results not actually observed. Candidate review and demonstration recording remain separate submission tasks.
 
-[Requirements traceability](docs/REQUIREMENTS.md) · [Verification ledger](docs/VERIFICATION.md) · [Recording guide](docs/DEMO-GUIDE.md).
+[Requirements traceability](docs/REQUIREMENTS.md) · [Verification note](docs/VERIFICATION.md) · [Recording guide](docs/DEMO-GUIDE.md).

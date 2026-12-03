@@ -1,6 +1,6 @@
 # Assignment traceability
 
-Evidence baseline: [verified application CI](https://github.com/techlambda-services/fixora-repair-booking/actions/runs/47124394632) at `6e37bbdb0d13d416578dbe16549e3980965ac897`. See [verification note](ACCEPTANCE.md).
+Evidence baseline: [verified release CI](https://github.com/techlambda-services/fixora-repair-booking/actions/runs/47136906309). See [verification note](VERIFICATION.md).
 
 | ID | Actual acceptance requirement | Implementation / evidence |
 |---|---|---|
@@ -17,12 +17,12 @@ Evidence baseline: [verified application CI](https://github.com/techlambda-servi
 | R11 | Keyboard operation, visible focus, labels, contrast, associated errors, reduced motion | Native controls, browser assertions and axe; manual zoom/screen reader/real keyboard pending |
 | R12 | Three effort sources, implemented improvement, lightweight automation proposal and honest measurement | DESIGN.md; zero contact-field re-entry observed; staff preparation list proposed only |
 | R13 | Persistent database, server validation, safe errors and private details | SQL constraints, explicit DTOs, validation, API tests, source review |
-| R14 | Automated invariant and meaningful recovery coverage; manual limits | ACCEPTANCE.md and CI |
-| R15 | Data model, API boundaries, concurrency, private access explained | README, DATABASE.md, API.md, BOOKING-ENGINE.md |
+| R14 | Automated invariant and meaningful recovery coverage; manual limits | VERIFICATION.md and CI |
+| R15 | Data model, API boundaries, concurrency, private access explained | README, ARCHITECTURE.md |
 | R16 | Source, lockfile, secret-free environment example and reproducible commands | Repository and CI; final fresh local clone not independently observed |
 | R17 | Concise README: assumptions, three decisions, architecture, limits, assistance, proposed improvements | README |
 | R18 | Short phone-width happy path, error/recovery and persisted-state recording | Pending candidate recording |
-| R19 | Verification note for simultaneous requests and retry | ACCEPTANCE.md |
+| R19 | Verification note for simultaneous requests and retry | VERIFICATION.md |
 | R20 | Fictional data, AI disclosure, no proprietary code | README and fictional CI fixtures; candidate must ensure recording uses fictional data only |
 
 Excluded implementation: payments, email/SMS delivery, admin, chat, reviews, maps, multiple technicians, recurring calendars, full authentication. No deployment or paid infrastructure required. Collecting email is required, notification delivery is excluded. No internal Lighthouse or coverage target is an employer requirement. Scoring weights: UX 20%, visual excellence 25%, backend 20%, critical thinking 15%, code 10%, testing 10%.
