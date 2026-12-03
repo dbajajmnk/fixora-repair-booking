@@ -56,3 +56,6 @@ D09-D run 47081982827 verified restart persistence and installed Chromium; six s
 
 ## D09-E acceptance
 Both 47082813775 and 47082804486 passed at 69f687fd231efe4a2e0b8622d1160d1e50466a0b with strict npm ci, 15 unit tests, 2 database tests, live HTTP, restart persistence, six viewport widths, five axe scans, booking, cancellation, competing browsers and lost-response replay. Full and production audits reported zero vulnerabilities. PR #16 merged into dev. Candidate confirmed Windows build and dev startup. D09-F candidate changes move the single existing CTA into a mobile fixed dock with reserved page space, retain full summary in document flow, add viewport assertions and a single-sample production browser timing artifact. No field performance claim; new CI pending.
+
+## D10-A
+Evaluator README, database documentation, acceptance summary and candidate demonstration guide updated. Mobile run 47086944754 passed, including 15 unit tests, 2 database tests, mobile action visibility, browser suite, restart persistence and zero audit findings. Observed single sample: response start 4 ms, DOM loaded 9 ms, load 22 ms, navigation transfer 300 bytes, confirmation 103 ms. Not a cold-load or field performance measurement. Final release CI, recording and candidate review pending.
