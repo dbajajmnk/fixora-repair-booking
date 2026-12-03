@@ -23,7 +23,8 @@ async function details(page){
  await page.getByLabel('Full name').fill('Demo Customer');await page.getByLabel('Email address').fill('demo@example.test');
 }
 async function cancel(page){
- await click(page,'Cancel appointment');await click(page,'Yes, cancel appointment');
+ await click(page,'Cancel appointment');await visible(page.getByRole('dialog',{name:'Cancel your appointment?'}));await click(page,'Yes, cancel appointment');
+ await visible(page.getByRole('dialog',{name:'Appointment cancelled'}));await click(page,'View cancelled booking');
  await visible(page.getByRole('heading',{name:'Your booking is cancelled.'}));
 }
 (async()=>{
@@ -53,7 +54,22 @@ async function cancel(page){
  const link=page.url();assert.ok(new URL(link).hash.length>40);
  await audit(page,'confirmed');await width(page);await page.screenshot({path:out+'/confirmed.png',fullPage:true});
  await page.reload();await visible(page.getByRole('heading',{name:'You’re booked.'}));
- const other=await context.newPage();await other.goto(link);await visible(other.getByRole('heading',{name:'You’re booked.'}));await cancel(other);await page.reload();await visible(page.getByRole('heading',{name:'Your booking is cancelled.'}));
+ const other=await context.newPage();await other.goto(link);await visible(other.getByRole('heading',{name:'You’re booked.'}));
+ await click(other,'Cancel appointment');await visible(other.getByRole('dialog',{name:'Cancel your appointment?'}));
+ assert.equal(await other.evaluate(()=>document.activeElement.textContent),'Keep my appointment');
+ await other.keyboard.press('Escape');await other.getByRole('dialog').waitFor({state:'hidden'});
+ await other.waitForFunction(()=>document.activeElement.textContent==='Cancel appointment');
+ await click(other,'Cancel appointment');await click(other,'Keep my appointment');await other.getByRole('dialog').waitFor({state:'hidden'});
+ await click(other,'Cancel appointment');await audit(other,'cancel confirmation dialog');await width(other);
+ await other.screenshot({path:out+'/cancel-confirm-dialog.png',fullPage:true});
+ // Failed cancellation must retain a recoverable confirmation dialog.
+ await other.route('**/api/bookings/cancel',route=>route.fulfill({status:503,contentType:'application/json',body:'{"error":{"code":"TEMPORARILY_UNAVAILABLE"}}'}));
+ await click(other,'Yes, cancel appointment');await visible(other.getByRole('alert'));await other.unroute('**/api/bookings/cancel');
+ await click(other,'Yes, cancel appointment');await visible(other.getByRole('dialog',{name:'Appointment cancelled'}));
+ await audit(other,'cancel success dialog');await other.screenshot({path:out+'/cancel-success-dialog.png',fullPage:true});
+ await click(other,'Return to home');await other.waitForURL(base+'/');await visible(other.locator('.service').first());
+ await other.goto(link);await visible(other.getByRole('heading',{name:'Your booking is cancelled.'}));
+ await page.reload();await visible(page.getByRole('heading',{name:'Your booking is cancelled.'}));
  await audit(page,'cancelled');await page.screenshot({path:out+'/cancelled.png',fullPage:true});await other.close();
  // Real competing requests from two isolated browser sessions.
  const rivalContext=await browser.newContext({viewport:{width:390,height:844}});const rival=await rivalContext.newPage();

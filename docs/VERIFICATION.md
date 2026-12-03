@@ -59,3 +59,6 @@ Both 47082813775 and 47082804486 passed at 69f687fd231efe4a2e0b8622d1160d1e50466
 
 ## D10-A
 Evaluator README, database documentation, acceptance summary and candidate demonstration guide updated. Mobile run 47086944754 passed, including 15 unit tests, 2 database tests, mobile action visibility, browser suite, restart persistence and zero audit findings. Observed single sample: response start 4 ms, DOM loaded 9 ms, load 22 ms, navigation transfer 300 bytes, confirmation 103 ms. Not a cold-load or field performance measurement. Final release CI, recording and candidate review pending.
+
+## D10-C1 cancellation refinement
+PR #21 merged after both integration runs 47088156614 and 47088146144 passed. Native confirmation and success dialogs added with safe initial focus, Escape dismissal, pending request guard, retryable failure, explicit return home and preserved private history. Browser suite extended for dismissal, focus restoration, injected failure, successful retry, success dialog, home navigation and original-link reopening. New CI pending; no backend schema or dependency changes.
