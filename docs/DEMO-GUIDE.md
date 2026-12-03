@@ -11,6 +11,6 @@ Suggested duration: 3–4 minutes, record your own actual run. Keep the recordin
 | 2:30–3:00 | Open the confirmation modal, keep the appointment once, reopen and confirm cancellation; show the success modal, return home and show released availability |
 | 3:00–3:30 | Explain verified restart and retry evidence, one-technician constraint and AI assistance |
 
-For actual persistence demonstration: keep confirmation page open, stop and restart the local application server (do not remove volumes or rotate key), reload with address bar hidden. For a short recording, point to the passing CI restart check instead and clearly say it was automated.
+For actual persistence demonstration: keep confirmation page open, stop and restart the local application server (do not remove volumes or rotate key), reload with address bar hidden. Show the saved booking after reload in the recording regardless; a verbal reference to CI alone is not a persisted-state demonstration. If showing an application restart is impractical, reload/reopen the saved booking and separately cite the automated restart result.
 
 Before recording: run npm ci, migration, seed and dev; check the candidate release commit and browser flow. Use Demo Customer / demo@example.test. Record only successful observed behavior, do not stage or claim an unexecuted check. Add the recording link to the submission message after checking reviewer access.

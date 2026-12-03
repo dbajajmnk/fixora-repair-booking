@@ -26,7 +26,10 @@ export default function BookingPage() {
   const [modal,setModal]=useState<'confirm'|'success'|null>(null);
   const [cancelError,setCancelError]=useState('');
   const router=useRouter();
-  const [notice,setNotice]=useState('');
+  const [copyFeedback,setCopyFeedback]=useState<'idle'|'copied'|'failed'>('idle');
+  const copyTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+  const copyAttempt=useRef(0);
+  useEffect(()=>()=>{copyAttempt.current++;if(copyTimer.current)clearTimeout(copyTimer.current);},[]);
   const token=useRef<string|null>(null);
   const pending=useRef(false);
   const dialog=useRef<HTMLDialogElement>(null);
@@ -47,7 +50,7 @@ export default function BookingPage() {
       controller?.abort();controller=new AbortController();
       const signal=controller.signal;
       token.current=tokenFromFragment(window.location.hash);
-      setModal(null);setCancelError('');setNotice('');
+      setModal(null);setCancelError('');copyAttempt.current++;if(copyTimer.current)clearTimeout(copyTimer.current);setCopyFeedback('idle');
       if(!token.current){setState({kind:'invalid'});return;}
       setState({kind:'loading'});
       void request(token.current,false,signal).then(value=>{if(!signal.aborted)setState(value);}).catch(()=>{if(!signal.aborted)setState({kind:'error'});});
@@ -56,6 +59,19 @@ export default function BookingPage() {
     window.addEventListener('hashchange',load);
     return()=>{controller?.abort();window.removeEventListener('hashchange',load);};
   },[attempt]);
+  async function copyLink(){
+    const attempt=++copyAttempt.current;
+    if(copyTimer.current)clearTimeout(copyTimer.current);
+    setCopyFeedback('idle');
+    try{
+      await navigator.clipboard.writeText(window.location.href);
+      if(attempt!==copyAttempt.current)return;
+      setCopyFeedback('copied');
+      copyTimer.current=setTimeout(()=>{if(attempt===copyAttempt.current)setCopyFeedback('idle');},2500);
+    }catch{
+      if(attempt===copyAttempt.current)setCopyFeedback('failed');
+    }
+  }
   function dismiss(){
     if(pending.current)return;
     const previous=modal;
@@ -65,7 +81,7 @@ export default function BookingPage() {
   async function cancel(){
     if(!token.current||pending.current)return;
     const credential=token.current;
-    pending.current=true;setBusy(true);setCancelError('');setNotice('');
+    pending.current=true;setBusy(true);setCancelError('');copyAttempt.current++;if(copyTimer.current)clearTimeout(copyTimer.current);setCopyFeedback('idle');
     try{
       const result=await request(credential,true,AbortSignal.timeout(15000));
       if(token.current===credential){setState(result);setModal(result.kind==='ready'&&result.booking.status==='CANCELLED'?'success':null);}
@@ -89,18 +105,26 @@ export default function BookingPage() {
           <dl className="private-facts"><div><dt>Customer</dt><dd>{booking.name}</dd></div><div><dt>Email</dt><dd>{booking.email}</dd></div></dl>
           </section>
           <aside className="panel private-panel management-summary" aria-labelledby="management-summary-heading">
-          <p className="eyebrow">YOUR VISIT</p><h2 id="management-summary-heading">Booking summary</h2>
-          <div className="management-fee"><span>Diagnosis fee</span><strong>{formatFee(booking.pricePaise)}</strong></div>
-          <p className="muted">Fixed diagnosis fee, not a final repair quote. No payment collected.</p>
-          <div className="private-link-panel"><h2>Save your private link</h2><p className="notice"><ShieldCheck size={20} aria-hidden="true"/> {booking.status==='CANCELLED'?'Keep this link private. Anyone with it can view this booking.':'Keep this link private. Anyone with it can view or cancel this booking.'}</p>
-          <button className="secondary-action copy-action" onClick={async()=>{try{await navigator.clipboard.writeText(window.location.href);setNotice('Private link copied.');}catch{setNotice('Copy the link from your browser address bar.');}}}><Copy size={16} aria-hidden="true"/> Copy private link</button></div>
-          <div className="management-actions">
-          {booking.canCancel&&<button className="secondary-action danger-action" ref={cancelButton} disabled={busy} onClick={()=>{setCancelError('');setModal('confirm');}}>Cancel appointment</button>}
-          {booking.status==='CANCELLED'&&<Link className="primary-action home-action" href="/"><Home size={18} aria-hidden="true"/> Return to home</Link>}
-          {booking.status==='CONFIRMED'&&!booking.canCancel&&<p className="muted">Online cancellation closes when the appointment starts.</p>}
-          <button className="back-action" disabled={busy} onClick={()=>setAttempt(n=>n+1)}>Refresh booking status</button>
-          </div>
-          {notice&&<p role="status" className="state">{notice}</p>}
+          {booking.status==='CANCELLED'?<>
+            <p className="eyebrow">YOUR APPOINTMENT</p><h2 id="management-summary-heading">Cancellation summary</h2>
+            <div className="management-fee"><span>Cancellation charges</span><strong>{formatFee(0)}</strong></div>
+            <div className="cancellation-receipt"><CheckCircle2 size={22} aria-hidden="true"/><div><strong>Appointment released</strong><p>No payment was collected. You can book another diagnosis whenever you need one.</p></div></div>
+            <p className="muted">Original diagnosis fee: {formatFee(booking.pricePaise)}.</p>
+            <div className="management-actions cancelled-actions"><Link className="primary-action home-action" href="/"><Home size={18} aria-hidden="true"/> Return to home</Link></div>
+          </>:<>
+            <p className="eyebrow">YOUR VISIT</p><h2 id="management-summary-heading">Booking summary</h2>
+            <div className="management-fee"><span>Diagnosis fee</span><strong>{formatFee(booking.pricePaise)}</strong></div>
+            <p className="muted">Fixed diagnosis fee, not a final repair quote. No payment collected.</p>
+            <div className="private-link-panel"><h2>Save your private link</h2><p className="notice"><ShieldCheck size={20} aria-hidden="true"/> Keep this link private. Anyone with it can view or cancel this booking.</p>
+            <button className="primary-action copy-action" aria-label="Copy private link" onClick={copyLink}>{copyFeedback==='copied'?<CheckCircle2 size={16} aria-hidden="true"/>:<Copy size={16} aria-hidden="true"/>}{copyFeedback==='copied'?'Link copied':'Copy private link'}</button>
+            <span role="status" className="sr-only">{copyFeedback==='copied'?'Private link copied.':''}</span>
+            {copyFeedback==='failed'&&<p role="alert" className="copy-fallback">Could not copy automatically. Copy the link from your browser address bar.</p>}</div>
+            <div className="management-actions">
+              {booking.canCancel&&<button className="secondary-action danger-action" ref={cancelButton} disabled={busy} onClick={()=>{setCancelError('');setModal('confirm');}}>Cancel appointment</button>}
+              {!booking.canCancel&&<p className="muted">Online cancellation closes when the appointment starts.</p>}
+              <button className="back-action" disabled={busy} onClick={()=>setAttempt(n=>n+1)}>Refresh booking status</button>
+            </div>
+          </>}
           </aside>
         </>}
       </div>
@@ -111,7 +135,7 @@ export default function BookingPage() {
           <p id="dialog-description">Your appointment will be released for another customer. No cancellation charges apply.</p>
           <div className="dialog-visit"><strong>{booking.serviceName}</strong><span>{slotDate(slot)} · {slotTime(slot)} IST</span></div>
           {cancelError&&<p role="alert" className="dialog-error">{cancelError}</p>}
-          <div className="dialog-actions" aria-busy={busy}><button ref={safeAction} className="secondary-action" disabled={busy} onClick={dismiss}>Keep my appointment</button><button className="dialog-destructive" disabled={busy} onClick={cancel}>{busy?'Cancelling…':'Yes, cancel appointment'}</button></div>
+          <div className="dialog-actions" aria-busy={busy}><button ref={safeAction} className="secondary-action" disabled={busy} onClick={dismiss}>Keep my appointment</button><button className="primary-action dialog-destructive" disabled={busy} onClick={cancel}>{busy?'Cancelling…':'Yes, cancel appointment'}</button></div>
           {busy&&<p role="status" className="muted">Confirming cancellation…</p>}
         </>:modal==='success'?<>
           <span className="dialog-icon success-icon"><CheckCircle2 size={34} aria-hidden="true"/></span>

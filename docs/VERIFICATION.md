@@ -65,3 +65,29 @@ PR #21 merged after both integration runs 47088156614 and 47088146144 passed. Na
 
 ## D10-C2
 Cancellation modal runs 47090845855 and 47090808885 passed; PR #23 merged. Candidate screenshot confirms local phone booking, fee and IST details. Candidate requested desktop-specific layout; implemented two-column booking management with stacked mobile layout, clear Back to home navigation and visible desktop cancellation. Added geometry checks, viewport overflow checks, desktop action reachability and mobile/desktop axe/screenshot coverage for both confirmed and cancelled pages. New CI pending. No API, database or dependency changes.
+
+## D10-C5 state-specific receipts
+Main release 1f0d0b6598002211f6f40b9f8de6748406a3b2d6 passed post-merge CI 47093101094. Cancelled management summary now displays zero cancellation charges, historical diagnosis fee and explicit home navigation; copy-link guidance and refresh/cancel actions are omitted. Original private credential and confirmed controls remain unchanged. Browser assertions cover state-specific controls, fee, original-link reopening and cancelled receipt home navigation. New regression pending. Local missing next/tsx executables reported separately; local npm ci outcome not confirmed.
+
+## D10-C6 UI consistency
+PR #28 passed both workflows 47096368708 and 47096352648 and merged. Candidate screenshot showed redundant card selection shadow and pointer focus outline, and requested removal of decorative primary arrows plus DRY/SOLID/KISS/YAGNI. Shared selection border, keyboard-only card focus, common primary button CSS and plain primary labels implemented. Added browser assertions for pointer selection, keyboard focus and shared arrow-free actions. New CI pending; no backend or dependency change.
+
+UI consistency runs 47100147991 and 47100134465 passed before additional input refinement. Candidate reported double borders on invalid focused fields. Consolidated field border/focus/error states, removed duplicate field border override, kept validation focus and autocomplete, added browser assertions and validation screenshot. New CI pending.
+
+## D10-C8 cross-screen review
+Inspected current home/booking pages, shared header/progress, global stylesheet and browser suite. Found cascade specificity risk on destructive hover, duplicate positioning and control definitions, inconsistent radio marker and text-input focus distinction. Consolidated shared control geometry, semantic hover colours, native radio markers, redundant CSS and mobile dock positioning. Added hover/geometry regression assertions. No business/API changes. New CI pending.
+
+## Final acceptance: copy feedback
+Candidate observed persistent copy-success panel. Replaced it with a 2.5-second in-button success state and polite screen-reader status; clipboard failure retains actionable fallback. Timer is reset on repeat clicks, credential refresh and unmount; stale async responses are ignored. Browser regression uses controlled clipboard success/failure and verifies restoration. Fresh CI pending; actual OS clipboard still a manual check.
+
+## Final acceptance: expanded state coverage
+Both copy-feedback runs 47106579751 and 47106568750 passed; candidate confirmed actual local feedback. Added isolated browser routing for service/slot loading, 503, empty and retry, private missing credential/loading/503/retry; captures mobile and desktop screenshots and axe checks. Added captures for cancellation error and interrupted/reload recovery. No application business logic change. Updated proposed automation to a staff preparation list (documented only), requirement wording and candidate contribution. Latest CI pending; visual inspection and recording not completed.
+
+## F02 code and security review
+Reviewed routes, request validation, token cryptography, origin checking, pool configuration, availability queries, SQL constraints, booking/cancellation transactions, browser recovery, package manifest and workflow. Consolidated duplicate client/server contact validation into a pure shared module, keeping server validation mandatory; regression compares both boundaries. Narrowed booking SQL projections to avoid retrieving unnecessary contact data and computes hash before acquiring connection. No architecture rewrite. Fresh CI pending. Local-only limitations (bearer possession, stable key, session recovery, no rate limiting or deployment hardening) remain documented.
+
+## F03 visual review
+Runs 47123465344 and 47123452312 passed; detailed logs verified 16 unit and 2 database tests, expanded recovery, restart, build, lint/typecheck and zero reported dependency audit findings. Inspected five contact sheets containing 40 actual PNG captures from artifact 15731951908. Corrected cramped tablet card layout and programmatic static heading outline, preserved interactive focus. Added short-viewport field reveal and responsive card geometry assertions. Fresh CI pending; actual phone keyboard, zoom, screen reader and recording remain separate manual checks.
+
+## F04 documentation closure
+Verified final visual application commit 6e37bbd: CI 47124394632 and 47124385204 success, 16 unit/2 DB, public/private recovery, restart, production build and zero reported dependency vulnerabilities. Consolidated evaluator-facing README, verification note, assignment traceability and release checklist; recording guide explicitly requires persisted-state demonstration. Documentation-only update, fresh CI pending. Final local manual checks and recording not claimed complete.
