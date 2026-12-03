@@ -1,5 +1,5 @@
 # Fixora — Repair Booking
-Fictional device diagnosis booking assessment. Development version: service and appointment selection plus transactional booking API; contact form and private booking management are not yet connected.
+Fictional device diagnosis booking assessment. Development version: service and appointment selection plus transactional booking API; private booking management is available using the credential returned by the API; contact form is not yet connected.
 ## Setup
 Node.js 22, npm and Docker. Run npm ci, copy .env.example to .env and generate a unique key with:
 ```sh
@@ -12,7 +12,7 @@ Docker maps host port 5433 to container port 5432 by default, bound to loopback 
 ## Product decisions
 Availability before contact details reduces wasted entry. Live summary clarifies diagnostic fee and duration; no final repair quote implied. Shared technician capacity is enforced in the database.
 ## Current implementation
-Live service and appointment selection, IST, loading/empty/retry states, transactional booking API and secure retry credential storage. Selection is not a reservation. Contact form, private access, cancellation, final visual review and recording pending.
+Live service and appointment selection, IST, loading/empty/retry states, transactional booking API and secure retry credential storage. Selection is not a reservation. Private access and cancellation endpoints and management page are implemented. The private link is /booking#TOKEN, where TOKEN is the returned privateToken; keep it confidential. Contact form, final visual review and recording remain pending.
 ## Assistance disclosure
-ChatGPT proposed design and architecture and implemented foundation, D03 and D04. Candidate generated and committed the lockfile and verified local startup and incognito hydration. Further contributions must be recorded accurately. No proprietary code or real customer information included.
+ChatGPT proposed design and architecture and implemented foundation, D03, D04 and D05. Candidate generated and committed the lockfile and verified local startup and incognito hydration. Further contributions must be recorded accurately. No proprietary code or real customer information included.
 See docs/API.md, docs/BOOKING-ENGINE.md, docs/STANDARDS.md, docs/REQUIREMENTS.md and docs/VERIFICATION.md.
