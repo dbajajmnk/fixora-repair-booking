@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { SiteHeader } from '../../components/site-header';
 import { useEffect, useRef, useState } from 'react';
 import { CalendarDays, CheckCircle2, ShieldCheck, XCircle, ArrowLeft, Copy } from 'lucide-react';
 import type { PrivateBooking } from '../../lib/booking';
@@ -49,21 +50,21 @@ export default function BookingPage() {
   }
   const booking=state.kind==='ready'?state.booking:null;
   const slot=booking?{id:booking.slotId,startsAt:booking.startsAt,endsAt:booking.endsAt}:null;
-  return <><header className="header"><div className="brand">fixora.</div><span className="tagline">Private booking</span></header>
+  return <><SiteHeader privateView/>
     <main className="shell private-shell"><Link className="back-action" href="/"><ArrowLeft size={17} aria-hidden="true"/> Book a diagnosis</Link>
       <div className="panel private-panel">
-        {state.kind==='loading'&&<p role="status">Loading your booking…</p>}
+        {state.kind==='loading'&&<p role="status" className="state loading-state"><span className="loading-mark" aria-hidden="true"/> Loading your booking…</p>}
         {state.kind==='invalid'&&<><h1>Booking link unavailable</h1><p>This link is incomplete or invalid. Reopen your original private booking link.</p></>}
         {state.kind==='error'&&<><h1>We couldn’t load your booking</h1><p role="alert">Your saved booking may still be available.</p><button className="secondary-action" onClick={()=>setAttempt(n=>n+1)}>Try again</button></>}
         {booking&&slot&&<>
           <div role="status" className={`booking-status ${booking.status==='CANCELLED'?'cancelled':''}`}>{booking.status==='CONFIRMED'?<CheckCircle2 size={30}/>:<XCircle size={30}/>}<span>{booking.status==='CONFIRMED'?'Appointment confirmed':'Appointment cancelled'}</span></div>
-          <h1>{booking.serviceName}</h1>
+          <h1>{booking.status==='CONFIRMED'?'You’re booked.':'Your booking is cancelled.'}</h1><p className="confirmation-service">{booking.serviceName}</p>
           <p>{booking.status==='CONFIRMED'?'Bring your device to your scheduled diagnosis.':'Your appointment has been cancelled. No cancellation fee applies.'}</p>
           <div className="private-detail"><CalendarDays size={22} aria-hidden="true"/><div><strong>{slotDate(slot)}</strong><p>{slotTime(slot)} IST · {booking.durationMinutes} minutes</p></div></div>
           <dl className="private-facts"><div><dt>Customer</dt><dd>{booking.name}</dd></div><div><dt>Email</dt><dd>{booking.email}</dd></div><div><dt>Diagnosis fee</dt><dd>{formatFee(booking.pricePaise)}</dd></div></dl>
           <p className="muted">Fixed diagnosis fee, not a final repair quote. No payment collected.</p>
-          <p className="notice"><ShieldCheck size={20} aria-hidden="true"/> Keep this link private. Anyone with it can view or cancel this booking.</p>
-          <button className="secondary-action" onClick={async()=>{try{await navigator.clipboard.writeText(window.location.href);setNotice('Private link copied.');}catch{setNotice('Copy the link from your browser address bar.');}}}><Copy size={16}/> Copy private link</button>
+          <div className="private-link-panel"><h2>Save your private link</h2><p className="notice"><ShieldCheck size={20} aria-hidden="true"/> Keep this link private. Anyone with it can view or cancel this booking.</p>
+          <button className="secondary-action copy-action" onClick={async()=>{try{await navigator.clipboard.writeText(window.location.href);setNotice('Private link copied.');}catch{setNotice('Copy the link from your browser address bar.');}}}><Copy size={16} aria-hidden="true"/> Copy private link</button></div>
           {booking.canCancel&&!confirm&&<button className="secondary-action danger-action" onClick={()=>setConfirm(true)}>Cancel appointment</button>}
           {booking.canCancel&&confirm&&<section className="state"><h2>Cancel this appointment?</h2><p>Your time will be released for someone else. There is no fee.</p><button className="secondary-action danger-action" disabled={busy} onClick={cancel}>{busy?'Cancelling…':'Yes, cancel appointment'}</button><button className="back-action" disabled={busy} onClick={()=>setConfirm(false)}>Keep appointment</button></section>}
           {booking.status==='CONFIRMED'&&!booking.canCancel&&<p className="muted">Online cancellation closes when the appointment starts.</p>}

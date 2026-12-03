@@ -27,3 +27,8 @@ Candidate reported npm ci success, Docker healthy on 127.0.0.1:5433, typecheck s
 CI 47068923066 and 47068914093 passed for 5025da1ae19ee2441f21785086b582f534084347. PR #8 merged. Dependency audit remains a release gate; Windows port and build symptoms verified resolved by candidate.
 ## D06
 Contact form, validation, confirmation navigation, slot conflict recovery with retained input, same-key uncertain retries, and private page stale response protection implemented. Submission unit tests added. CI and real browser checks pending. Uncertain retry state is held in page memory; refreshing loses it, so users should retry before leaving. No real data or tokens in test evidence.
+
+## D06 acceptance
+CI runs 47073614392 and 47073575900 passed at f017f735b0262d1e22cebe5563741f2f68bd9c06; PR #10 merged. Candidate confirmed local seed and development server after correcting .env port mismatch (BUG-007). Full browser journey remains unverified.
+## D07
+Shared header and progress, responsive stylesheet, clearer stage headings, service pricing, loading indicators, live summary and confirmation hierarchy implemented. No new dependencies. Visual/browser and CI verification pending. Security audit, restart and durable uncertain retry remain release gates.
