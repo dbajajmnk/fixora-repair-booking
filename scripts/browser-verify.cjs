@@ -31,6 +31,19 @@ async function managementLayout(page,state){
  }
  await page.setViewportSize({width:390,height:844});
 }
+async function selectionStyle(page,card,radio){
+ await card.click();assert.ok(await radio.isChecked());
+ assert.equal(await card.evaluate(el=>getComputedStyle(el).boxShadow),'none','No redundant selection shadow');
+ assert.equal(await card.evaluate(el=>getComputedStyle(el).outlineStyle),'none','Pointer selection must not show keyboard outline');
+ // Establish keyboard modality, then refocus the native radio.
+ await page.keyboard.press('Tab');await radio.focus();
+ assert.equal(await card.evaluate(el=>getComputedStyle(el).outlineStyle),'solid','Keyboard focus must remain visible');
+}
+async function primaryStyle(page,name){
+ const button=page.getByRole('button',{name,exact:true});
+ assert.equal(await button.locator('svg').count(),0,'Primary action has no decorative arrow');
+ assert.ok(await button.evaluate(el=>el.classList.contains('primary-action')),'Shared primary action style required');
+}
 async function service(page,kind='phone'){
  await page.goto(base);await visible(page.locator('.service').filter({has:page.locator('input[name=service][value='+kind+']')}));
  await page.locator('input[name=service][value='+kind+']').focus();
@@ -58,13 +71,13 @@ async function cancel(page){
   await page.setViewportSize({width:w,height:900});await width(page);
   await page.screenshot({path:out+'/service-'+w+'.png',fullPage:true});
  }
- await page.setViewportSize({width:390,height:844});await actionVisible(page,'Find appointments');await audit(page,'service');console.log('Service responsive and axe checks passed');
- await service(page);await actionVisible(page,'Continue to details');await audit(page,'appointments');console.log('Appointment axe check passed');await width(page);
+ await page.setViewportSize({width:390,height:844});await actionVisible(page,'Find appointments');await primaryStyle(page,'Find appointments');await selectionStyle(page,page.locator('.service').first(),page.locator('input[name=service]').first());await audit(page,'service');console.log('Service responsive and axe checks passed');
+ await service(page);await actionVisible(page,'Continue to details');await primaryStyle(page,'Continue to details');await selectionStyle(page,page.locator('.slot-option').first(),page.locator('input[name=slot]').first());await audit(page,'appointments');console.log('Appointment axe check passed');await width(page);
  await page.screenshot({path:out+'/appointments.png',fullPage:true});
  await page.locator('.slot-option').first().click();await click(page,'Continue to details');
  await click(page,'Confirm appointment');await visible(page.getByText('Enter a name of 1–100 characters.'));
  await page.getByLabel('Full name').fill('Demo Customer');await page.getByLabel('Email address').fill('demo@example.test');
- await actionVisible(page,'Confirm appointment');await audit(page,'details');console.log('Details axe check passed');await width(page);await page.screenshot({path:out+'/details.png',fullPage:true});
+ await actionVisible(page,'Confirm appointment');await primaryStyle(page,'Confirm appointment');await audit(page,'details');console.log('Details axe check passed');await width(page);await page.screenshot({path:out+'/details.png',fullPage:true});
  const navigation=await page.evaluate(()=>{const n=performance.getEntriesByType('navigation')[0];return {domContentLoadedMs:Math.round(n.domContentLoadedEventEnd),loadMs:Math.round(n.loadEventEnd),responseStartMs:Math.round(n.responseStart),transferBytes:n.transferSize};});
  const submitStarted=performance.now();
  const [created]=await Promise.all([page.waitForResponse(res=>new URL(res.url()).pathname==='/api/bookings'&&res.request().method()==='POST'),click(page,'Confirm appointment')]);assert.equal(created.status(),201,'Browser happy-path booking response');await visible(page.getByRole('heading',{name:'You’re booked.'}));

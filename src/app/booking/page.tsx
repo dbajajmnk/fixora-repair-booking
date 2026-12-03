@@ -100,7 +100,7 @@ export default function BookingPage() {
             <div className="management-fee"><span>Diagnosis fee</span><strong>{formatFee(booking.pricePaise)}</strong></div>
             <p className="muted">Fixed diagnosis fee, not a final repair quote. No payment collected.</p>
             <div className="private-link-panel"><h2>Save your private link</h2><p className="notice"><ShieldCheck size={20} aria-hidden="true"/> Keep this link private. Anyone with it can view or cancel this booking.</p>
-            <button className="secondary-action copy-action" onClick={async()=>{try{await navigator.clipboard.writeText(window.location.href);setNotice('Private link copied.');}catch{setNotice('Copy the link from your browser address bar.');}}}><Copy size={16} aria-hidden="true"/> Copy private link</button></div>
+            <button className="primary-action copy-action" onClick={async()=>{try{await navigator.clipboard.writeText(window.location.href);setNotice('Private link copied.');}catch{setNotice('Copy the link from your browser address bar.');}}}><Copy size={16} aria-hidden="true"/> Copy private link</button></div>
             <div className="management-actions">
               {booking.canCancel&&<button className="secondary-action danger-action" ref={cancelButton} disabled={busy} onClick={()=>{setCancelError('');setModal('confirm');}}>Cancel appointment</button>}
               {!booking.canCancel&&<p className="muted">Online cancellation closes when the appointment starts.</p>}
@@ -118,7 +118,7 @@ export default function BookingPage() {
           <p id="dialog-description">Your appointment will be released for another customer. No cancellation charges apply.</p>
           <div className="dialog-visit"><strong>{booking.serviceName}</strong><span>{slotDate(slot)} · {slotTime(slot)} IST</span></div>
           {cancelError&&<p role="alert" className="dialog-error">{cancelError}</p>}
-          <div className="dialog-actions" aria-busy={busy}><button ref={safeAction} className="secondary-action" disabled={busy} onClick={dismiss}>Keep my appointment</button><button className="dialog-destructive" disabled={busy} onClick={cancel}>{busy?'Cancelling…':'Yes, cancel appointment'}</button></div>
+          <div className="dialog-actions" aria-busy={busy}><button ref={safeAction} className="secondary-action" disabled={busy} onClick={dismiss}>Keep my appointment</button><button className="primary-action dialog-destructive" disabled={busy} onClick={cancel}>{busy?'Cancelling…':'Yes, cancel appointment'}</button></div>
           {busy&&<p role="status" className="muted">Confirming cancellation…</p>}
         </>:modal==='success'?<>
           <span className="dialog-icon success-icon"><CheckCircle2 size={34} aria-hidden="true"/></span>

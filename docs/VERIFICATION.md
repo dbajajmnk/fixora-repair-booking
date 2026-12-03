@@ -68,3 +68,6 @@ Cancellation modal runs 47090845855 and 47090808885 passed; PR #23 merged. Candi
 
 ## D10-C5 state-specific receipts
 Main release 1f0d0b6598002211f6f40b9f8de6748406a3b2d6 passed post-merge CI 47093101094. Cancelled management summary now displays zero cancellation charges, historical diagnosis fee and explicit home navigation; copy-link guidance and refresh/cancel actions are omitted. Original private credential and confirmed controls remain unchanged. Browser assertions cover state-specific controls, fee, original-link reopening and cancelled receipt home navigation. New regression pending. Local missing next/tsx executables reported separately; local npm ci outcome not confirmed.
+
+## D10-C6 UI consistency
+PR #28 passed both workflows 47096368708 and 47096352648 and merged. Candidate screenshot showed redundant card selection shadow and pointer focus outline, and requested removal of decorative primary arrows plus DRY/SOLID/KISS/YAGNI. Shared selection border, keyboard-only card focus, common primary button CSS and plain primary labels implemented. Added browser assertions for pointer selection, keyboard focus and shared arrow-free actions. New CI pending; no backend or dependency change.
