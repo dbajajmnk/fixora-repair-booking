@@ -32,7 +32,7 @@ async function main(){
  assert.equal(missing.status,404);assert.deepEqual(wrong,missing);assert.deepEqual(byId,missing);
  assert.equal((await access(null,true)).status,404);
  assert.equal((await access(token,true,'https://example.test')).status,403);
- const cancelled=await Promise.all([access(token,true),access(token,true)]);
+ const cancelled=await Promise.all([access(token,true,base),access(token,true,base)]);
  for(const item of cancelled){assert.equal(item.status,200);assert.equal(item.body.booking.status,'CANCELLED');assert.equal(item.body.booking.canCancel,false);}
  assert.equal(cancelled[0].body.booking.cancelledAt,cancelled[1].body.booking.cancelledAt);
  const reread=await access(token);assert.equal(reread.body.booking.status,'CANCELLED');

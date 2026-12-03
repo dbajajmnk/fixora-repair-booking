@@ -31,19 +31,20 @@ async function cancel(page){
  try{
  const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});
  const page=await context.newPage();
+ page.on('response',async response=>{if(new URL(response.url()).pathname==='/api/bookings'&&response.request().method()==='POST'){console.log('Browser booking POST status:',response.status());if(response.status()>=400){try{const data=await response.json();console.log('Browser booking error code:',String(data.error?.code??'UNKNOWN').replace(/[^A-Z_]/g,''));}catch{}}}});
  await page.goto(base);await visible(page.locator('.service').first());
  for(const w of [320,375,390,768,1024,1440]){
   await page.setViewportSize({width:w,height:900});await width(page);
   await page.screenshot({path:out+'/service-'+w+'.png',fullPage:true});
  }
- await page.setViewportSize({width:390,height:844});await audit(page,'service');
- await service(page);await audit(page,'appointments');await width(page);
+ await page.setViewportSize({width:390,height:844});await audit(page,'service');console.log('Service responsive and axe checks passed');
+ await service(page);await audit(page,'appointments');console.log('Appointment axe check passed');await width(page);
  await page.screenshot({path:out+'/appointments.png',fullPage:true});
  await page.locator('.slot-option').first().click();await click(page,'Continue to details');
  await click(page,'Confirm appointment');await visible(page.getByText('Enter a name of 1–100 characters.'));
  await page.getByLabel('Full name').fill('Demo Customer');await page.getByLabel('Email address').fill('demo@example.test');
- await audit(page,'details');await width(page);await page.screenshot({path:out+'/details.png',fullPage:true});
- await click(page,'Confirm appointment');await visible(page.getByRole('heading',{name:'You’re booked.'}));
+ await audit(page,'details');console.log('Details axe check passed');await width(page);await page.screenshot({path:out+'/details.png',fullPage:true});
+ const [created]=await Promise.all([page.waitForResponse(res=>new URL(res.url()).pathname==='/api/bookings'&&res.request().method()==='POST'),click(page,'Confirm appointment')]);assert.equal(created.status(),201,'Browser happy-path booking response');await visible(page.getByRole('heading',{name:'You’re booked.'}));
  const link=page.url();assert.ok(new URL(link).hash.length>40);
  await audit(page,'confirmed');await width(page);await page.screenshot({path:out+'/confirmed.png',fullPage:true});
  await page.reload();await visible(page.getByRole('heading',{name:'You’re booked.'}));
