@@ -201,3 +201,9 @@ legend,.section-heading { font-size:26px; font-weight:750; line-height:1.2; lett
 .management-summary .state { margin-bottom:0; }
 @media(max-width:850px) { .management-grid { grid-template-columns:minmax(0,1fr); gap:16px; } .management-grid .private-panel { padding:22px; } }
 @media(max-width:400px) { .management-grid .private-panel { padding:17px; } }
+
+/* Cancelled receipts expose history, not active-booking actions. */
+.cancellation-receipt { display:flex; align-items:flex-start; gap:12px; background:var(--soft); border:1px solid var(--line); border-radius:14px; padding:16px; margin:20px 0 12px; }
+.cancellation-receipt svg { flex-shrink:0; color:var(--accent); }
+.cancellation-receipt p { margin:4px 0 0; font-size:14px; color:var(--muted); }
+.cancelled-actions { margin-top:22px; }

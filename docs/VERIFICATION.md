@@ -65,3 +65,6 @@ PR #21 merged after both integration runs 47088156614 and 47088146144 passed. Na
 
 ## D10-C2
 Cancellation modal runs 47090845855 and 47090808885 passed; PR #23 merged. Candidate screenshot confirms local phone booking, fee and IST details. Candidate requested desktop-specific layout; implemented two-column booking management with stacked mobile layout, clear Back to home navigation and visible desktop cancellation. Added geometry checks, viewport overflow checks, desktop action reachability and mobile/desktop axe/screenshot coverage for both confirmed and cancelled pages. New CI pending. No API, database or dependency changes.
+
+## D10-C5 state-specific receipts
+Main release 1f0d0b6598002211f6f40b9f8de6748406a3b2d6 passed post-merge CI 47093101094. Cancelled management summary now displays zero cancellation charges, historical diagnosis fee and explicit home navigation; copy-link guidance and refresh/cancel actions are omitted. Original private credential and confirmed controls remain unchanged. Browser assertions cover state-specific controls, fee, original-link reopening and cancelled receipt home navigation. New regression pending. Local missing next/tsx executables reported separately; local npm ci outcome not confirmed.
