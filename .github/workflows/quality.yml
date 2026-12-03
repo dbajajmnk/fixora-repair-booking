@@ -33,16 +33,7 @@ jobs:
         with:
           node-version: '22'
       - name: Install locked dependencies
-        run: |
-          if ! npm ci; then
-            echo "::warning::Bootstrapping candidate lockfile; final gate requires it to be committed."
-            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-            npm ci
-          fi
-      - uses: actions/upload-artifact@v4
-        with:
-          name: candidate-lockfile
-          path: package-lock.json
+        run: npm ci
       - name: Capture dependency audit (review required before release)
         run: |
           npm audit --json > dependency-audit.json || true

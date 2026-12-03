@@ -48,3 +48,6 @@ Runs 47079401051 and 47079363477 failed at lint (eight CommonJS require errors);
 
 ## D09-C
 Runs 47081688427 and 47081674735 failed; inspected job 144166992439 passed lint, typecheck, unit tests, database tests, migration/seed, production build and live HTTP checks after candidate lockfile bootstrap. npm installation reported zero vulnerabilities. Browser installation failed because pinned Playwright does not support ubuntu26.04-x64. Pin CI runner to ubuntu-24.04 and execute restart verification before browser tooling setup. Candidate lockfile still must be committed; browser and restart acceptance pending.
+
+## D09-D lockfile closure
+Recovered package-lock.json from candidate-lockfile artifact 15706972179 (run 47081982827). Reconstructed blob independently and verified exact Git blob SHA 1f8a3a5875065fa2752d30222ab0f12a1c6dc8d4 against downloaded artifact bytes (SHA-256 9f48b98e0029e296d49efbb9627c9268d3874d110a8a1d7196db3602178fdd90). Commit exact generated lockfile; restore strict npm ci with no bootstrap fallback. Final CI pending.
