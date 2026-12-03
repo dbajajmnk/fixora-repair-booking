@@ -79,3 +79,6 @@ Inspected current home/booking pages, shared header/progress, global stylesheet 
 
 ## Final acceptance: copy feedback
 Candidate observed persistent copy-success panel. Replaced it with a 2.5-second in-button success state and polite screen-reader status; clipboard failure retains actionable fallback. Timer is reset on repeat clicks, credential refresh and unmount; stale async responses are ignored. Browser regression uses controlled clipboard success/failure and verifies restoration. Fresh CI pending; actual OS clipboard still a manual check.
+
+## Final acceptance: expanded state coverage
+Both copy-feedback runs 47106579751 and 47106568750 passed; candidate confirmed actual local feedback. Added isolated browser routing for service/slot loading, 503, empty and retry, private missing credential/loading/503/retry; captures mobile and desktop screenshots and axe checks. Added captures for cancellation error and interrupted/reload recovery. No application business logic change. Updated proposed automation to a staff preparation list (documented only), requirement wording and candidate contribution. Latest CI pending; visual inspection and recording not completed.

@@ -52,7 +52,7 @@ See [API](docs/API.md), [booking engine](docs/BOOKING-ENGINE.md), [database](doc
 
 ## Reduce customer and staff effort
 
-Three sources: ambiguous fees/service choice, re-entering contact details after slot contention, staff intervention for booking status or cancellation. The live summary, retained details on conflict, and private self-service address these. In the tested conflict scenario, **both contact fields remained populated (zero re-entry)**; this is a deterministic observation, not a measured time-saving claim. A proposed next step is opt-in appointment reminders driven by confirmed booking state, with delivery and consent handled separately.
+Three sources: ambiguous fees/service choice, re-entering contact details after slot contention, staff intervention for booking status or cancellation. The live summary, retained details on conflict, and private self-service address these. In the tested conflict scenario, **both contact fields remained populated (zero re-entry)**; this is a deterministic observation, not a measured time-saving claim. A proposed next step is a lightweight staff preparation list generated from upcoming confirmed appointments, excluding cancelled visits; this is a documented idea only, with no dashboard or notification delivery implemented.
 
 ## Boundaries
 
@@ -60,6 +60,6 @@ This demo uses one technician and a fixed seed horizon; no payments, SMS/email d
 
 ## AI assistance
 
-ChatGPT assisted substantially with planning, architecture, code, tests, GitHub changes, diagnostics and documentation. The candidate selected the repository/stack workflow, generated and committed the initial lockfile, ran Windows/Docker setup, corrected the local environment port and verified seed, build and dev startup and incognito hydration. The later security-remediated lockfile and CI implementation were assisted. No claim of unaided implementation or manually verified results not actually observed. Candidate review and demonstration recording remain separate submission tasks.
+ChatGPT assisted substantially with planning, architecture, code, tests, GitHub changes, diagnostics and documentation. The candidate selected the repository/stack workflow, generated and committed the initial lockfile, ran Windows/Docker setup, corrected the local environment port and verified seed, build and dev startup and incognito hydration. The candidate also identified redundant selection/input borders, unnecessary button arrows, and persistent copy feedback; they confirmed the revised copy feedback locally. The later security-remediated lockfile and CI implementation were assisted. No claim of unaided implementation or manually verified results not actually observed. Candidate review and demonstration recording remain separate submission tasks.
 
 [Requirements traceability](docs/REQUIREMENTS.md) · [Verification ledger](docs/VERIFICATION.md) · [Recording guide](docs/DEMO-GUIDE.md).

@@ -12,6 +12,51 @@ async function audit(page,label){
 }
 async function actionVisible(page,name){const b=page.getByRole('button',{name,exact:true});await visible(b);assert.ok(await b.evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth;}),'Primary action must be in mobile viewport');}
 async function width(page){assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'horizontal overflow');}
+async function captureState(page,label){
+ for(const w of [390,1440]){
+  await page.setViewportSize({width:w,height:900});await width(page);await audit(page,label+' '+w);
+  await page.screenshot({path:out+'/'+label+'-'+w+'.png',fullPage:true});
+ }
+ await page.setViewportSize({width:390,height:844});
+}
+function unavailable(route){return route.fulfill({status:503,contentType:'application/json',body:'{"error":{"code":"TEMPORARILY_UNAVAILABLE"}}'});}
+async function publicRecovery(context){
+ const page=await context.newPage();
+ try{
+  let release;const gate=new Promise(resolve=>{release=resolve;});
+  await page.route('**/api/services',async route=>{await gate;await unavailable(route);});
+  await page.goto(base);await visible(page.getByText('Loading diagnosis services…'));await captureState(page,'service-loading');
+  release();await visible(page.getByRole('alert').filter({hasText:'We couldn’t load our services'}));await captureState(page,'service-error');
+  await page.unroute('**/api/services');
+  await page.route('**/api/services',route=>route.fulfill({json:{services:[]}}));
+  await click(page,'Try again');await visible(page.getByText('No diagnosis services are available right now.'));
+  assert.ok(await page.getByRole('button',{name:'Find appointments'}).isDisabled());await captureState(page,'service-empty');
+  await page.unroute('**/api/services');await page.reload();await visible(page.locator('.service').first());
+  await page.locator('.service').first().click();
+  let releaseSlots;const slotGate=new Promise(resolve=>{releaseSlots=resolve;});
+  await page.route('**/api/slots',async route=>{await slotGate;await unavailable(route);});
+  await click(page,'Find appointments');await visible(page.getByText('Checking available appointments…'));await captureState(page,'slot-loading');
+  releaseSlots();await visible(page.getByRole('alert').filter({hasText:'We couldn’t check availability'}));await captureState(page,'slot-error');
+  assert.ok(await page.getByRole('button',{name:'Continue to details'}).isDisabled());await page.unroute('**/api/slots');
+  await page.route('**/api/slots',route=>route.fulfill({json:{slots:[],timezone:'Asia/Kolkata'}}));
+  await click(page,'Try again');await visible(page.getByRole('heading',{name:'No appointments available'}));await captureState(page,'slot-empty');
+  await page.unroute('**/api/slots');await click(page,'Refresh availability');await visible(page.locator('.slot-option').first());
+  await details(page);assert.ok(await page.getByRole('button',{name:'Confirm appointment'}).isEnabled());
+  console.log('Public loading, error, empty and recovery checks passed');
+ }finally{await page.close();}
+}
+async function privateRecovery(context,link){
+ const page=await context.newPage();
+ try{
+  await page.goto(base+'/booking');await visible(page.getByRole('heading',{name:'Booking link unavailable'}));await captureState(page,'private-invalid');
+  let release;const gate=new Promise(resolve=>{release=resolve;});
+  await page.route('**/api/bookings/private',async route=>{await gate;await unavailable(route);});
+  await page.goto(link);await visible(page.getByText('Loading your booking…'));await captureState(page,'private-loading');
+  release();await visible(page.getByRole('heading',{name:'We couldn’t load your booking'}));await captureState(page,'private-error');
+  await page.unroute('**/api/bookings/private');await click(page,'Try again');await visible(page.getByRole('heading',{name:'You’re booked.'}));
+  console.log('Private loading, invalid, error and recovery checks passed');
+ }finally{await page.close();}
+}
 async function cancelledState(page){
  await visible(page.getByRole('heading',{name:'Cancellation summary'}));
  assert.equal(await page.locator('.management-fee strong').textContent(),'₹0');
@@ -64,6 +109,7 @@ async function cancel(page){
  await mkdir(out,{recursive:true});const browser=await chromium.launch();
  try{
  const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});
+ await publicRecovery(context);
  const page=await context.newPage();
  page.on('response',async response=>{if(new URL(response.url()).pathname==='/api/bookings'&&response.request().method()==='POST'){console.log('Browser booking POST status:',response.status());if(response.status()>=400){try{const data=await response.json();console.log('Browser booking error code:',String(data.error?.code??'UNKNOWN').replace(/[^A-Z_]/g,''));}catch{}}}});
  await page.goto(base);await visible(page.locator('.service').first());
@@ -100,6 +146,7 @@ async function cancel(page){
  await writeFile(out+'/performance.json',JSON.stringify({environment:'CI Chromium, production build, loopback; single sample, not field Core Web Vitals',navigation,confirmationMs},null,2));console.log('Observed timing sample:',JSON.stringify({navigation,confirmationMs}));
  const link=page.url();assert.ok(new URL(link).hash.length>40);
  await managementLayout(page,'confirmed');
+ await privateRecovery(context,link);
  // Deterministic clipboard failure/success; no private credential is logged.
  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw new Error('Clipboard unavailable');}}}));
  await click(page,'Copy private link');await visible(page.getByRole('alert').filter({hasText:'Could not copy automatically'}));
@@ -126,7 +173,7 @@ async function cancel(page){
  await other.screenshot({path:out+'/cancel-confirm-dialog.png',fullPage:true});
  // Failed cancellation must retain a recoverable confirmation dialog.
  await other.route('**/api/bookings/cancel',route=>route.fulfill({status:503,contentType:'application/json',body:'{"error":{"code":"TEMPORARILY_UNAVAILABLE"}}'}));
- await click(other,'Yes, cancel appointment');await visible(other.getByRole('alert'));await other.unroute('**/api/bookings/cancel');
+ await click(other,'Yes, cancel appointment');await visible(other.getByRole('alert'));await captureState(other,'cancel-error');await other.unroute('**/api/bookings/cancel');
  await click(other,'Yes, cancel appointment');await visible(other.getByRole('dialog',{name:'Appointment cancelled'}));
  await audit(other,'cancel success dialog');await other.screenshot({path:out+'/cancel-success-dialog.png',fullPage:true});
  await click(other,'Return to home');await other.waitForURL(base+'/');await visible(other.locator('.service').first());
@@ -147,8 +194,8 @@ async function cancel(page){
  await service(page);await details(page);
  let originalKey;
  await page.route('**/api/bookings',async route=>{originalKey=route.request().headers()['idempotency-key'];const result=await route.fetch();assert.equal(result.status(),201);await route.abort();});
- await click(page,'Confirm appointment');await visible(page.getByText(/connection was interrupted/i));
- await page.unroute('**/api/bookings');await page.reload();await visible(page.getByRole('heading',{name:'Finish your previous booking'}));
+ await click(page,'Confirm appointment');await visible(page.getByText(/connection was interrupted/i));await captureState(page,'interrupted-booking');
+ await page.unroute('**/api/bookings');await page.reload();await visible(page.getByRole('heading',{name:'Finish your previous booking'}));await captureState(page,'reload-recovery');
  await page.route('**/api/bookings',async route=>{assert.equal(route.request().headers()['idempotency-key'],originalKey);const result=await route.fetch();assert.equal(result.status(),200);await route.fulfill({response:result});});
  await click(page,'Retry confirmation');await visible(page.getByRole('heading',{name:'You’re booked.'}));await page.unroute('**/api/bookings');await cancel(page);
  await context.close();console.log('Browser checks passed: responsive service widths, axe scans, happy path, reload, cancellation, conflict retention, lost-response replay.');

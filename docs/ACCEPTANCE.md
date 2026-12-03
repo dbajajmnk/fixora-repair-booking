@@ -22,7 +22,12 @@ Run 47086944754: production Next.js, CI Chromium, loopback, one navigation and c
 The navigation sample may reflect cache reuse; it is not a cold-load benchmark or total asset size. No Lighthouse, LCP, CLS, INP or field performance claim.
 
 ## Effort evidence
-Conflict test observes both name and email unchanged after reselecting a slot: 0 contact fields re-entered in that scenario. Without retention, two fields would need re-entry (counterfactual, not a measured baseline). No observed time savings, conversion rate or staff-hours claim. Proposed opt-in reminder automation remains unimplemented.
+Conflict test observes both name and email unchanged after reselecting a slot: 0 contact fields re-entered in that scenario. Without retention, two fields would need re-entry (counterfactual, not a measured baseline). No observed time savings, conversion rate or staff-hours claim. Proposed staff preparation list remains unimplemented; it is an idea, not an extra dashboard or notification system.
 
 ## Remaining release checks
 Review final-commit CI, actual latest screenshots, manual narrow-screen keyboard/zoom and screen-reader behavior, candidate demonstration and contribution disclosure. Automated axe does not establish full WCAG compliance. No guarantee against undiscovered vulnerabilities.
+
+## Recent verified changes
+- [UI consistency run 47101992135](https://github.com/techlambda-services/fixora-repair-booking/actions/runs/47101992135) and [47101985908](https://github.com/techlambda-services/fixora-repair-booking/actions/runs/47101985908) passed; PR #30 merged.
+- [Copy feedback run 47106579751](https://github.com/techlambda-services/fixora-repair-booking/actions/runs/47106579751) and [47106568750](https://github.com/techlambda-services/fixora-repair-booking/actions/runs/47106568750) passed; candidate independently confirmed revised copy feedback locally.
+- Expanded browser suite introduces controlled service/slot/private read failures, empty responses, loading states, retry and recovery with desktop/mobile screenshots and axe scans. These are simulated UI failure conditions; real database failure behavior is not inferred from them. New runs pending.
