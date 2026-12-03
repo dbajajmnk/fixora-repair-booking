@@ -45,3 +45,6 @@ Added isolated pinned browser tool installation, Chromium checks, axe scans, res
 
 ## D09-B remediation
 Runs 47079401051 and 47079363477 failed at lint (eight CommonJS require errors); browser and restart steps skipped. Audit found one high production finding in drizzle-orm (<0.45.2) and four moderate development findings associated with drizzle-kit/esbuild loader chain. Pin ORM 0.45.4 and remove unused drizzle-kit; SQL migrations remain unchanged. Limit CommonJS lint exception to two standalone scripts; improve browser error diagnostics and service selector. Candidate lockfile must be regenerated and committed; temporary CI bootstrap uploads it and fails final gate if it differs from tracked file. High-severity audit gates added. No remediation success claimed until new locked install, audit and regression results are observed.
+
+## D09-C
+Runs 47081688427 and 47081674735 failed; inspected job 144166992439 passed lint, typecheck, unit tests, database tests, migration/seed, production build and live HTTP checks after candidate lockfile bootstrap. npm installation reported zero vulnerabilities. Browser installation failed because pinned Playwright does not support ubuntu26.04-x64. Pin CI runner to ubuntu-24.04 and execute restart verification before browser tooling setup. Candidate lockfile still must be committed; browser and restart acceptance pending.
