@@ -156,7 +156,7 @@ export default function Home() {
         <div className="visit-stamp"><div className="stamp-icon"><Clock size={25} aria-hidden="true"/></div><div><strong>30-minute visits</strong><span>Fixed diagnostic fees</span></div></div>
       </div>
       <BookingProgress step={step}/>
-      <div className="columns">
+      <div className={`columns booking-step-${step}`}>
         <section className="panel journey-panel">
           {notice&&<div className="state recovery-notice" role="alert">{notice}</div>}
           {step===1 ? <>
@@ -190,8 +190,12 @@ export default function Home() {
           </>}
         </section>
         <aside className="panel summary" aria-label="Booking summary"><p className="eyebrow">YOUR VISIT</p><h2>Booking summary</h2><div className="summary-rule" aria-hidden="true"/><div aria-live="polite">{service?<><p className="summary-service">{service.name}</p><div className="total"><span>Diagnosis fee</span><strong>{formatFee(service.pricePaise)}</strong></div><p className="muted">{service.durationMinutes} minutes · No upfront payment</p>{slot&&<div className="summary-slot"><CalendarDays size={20} aria-hidden="true"/><div><strong>{slotDate(slot)}</strong><p>{slotTime(slot)} IST</p></div></div>}</>:<div className="summary-empty"><CalendarDays size={27} aria-hidden="true"/><p>Choose a service to see your visit details.</p></div>}</div><div className="trust"><ShieldCheck size={21} aria-hidden="true"/><span>Free cancellation before your appointment.</span></div>
-          {step===1?<button disabled={!service} onClick={()=>{setNotice('');showAppointments();}}>Find appointments <ArrowRight size={18} aria-hidden="true"/></button>:step===2?<><button disabled={!slot} onClick={()=>{setNotice('');setStep(3);}}>Continue to details <ArrowRight size={18} aria-hidden="true"/></button><p className="action-hint">Your time is reserved only after confirmation.</p></>:<><button type="submit" form="contact-form" disabled={busy||!slot||!service||!storageReady||storageError}>{busy?'Confirming…':uncertain?'Retry confirmation':'Confirm appointment'} <ArrowRight size={18} aria-hidden="true"/></button><p className="action-hint" role="status">{busy?'Checking your appointment and saving your booking.':uncertain?'Retrying uses the same request key; it will not duplicate your booking.':'No payment is collected when you book.'}</p></>}
+
         </aside>
+        <div className="booking-actions" aria-label="Booking actions">
+          <div className="action-summary" aria-hidden="true">{service?<><strong>{formatFee(service.pricePaise)}</strong><span>{slot?slotTime(slot)+' IST':service.durationMinutes+' minutes'}</span></>:<span>Choose a diagnosis</span>}</div>
+          <div className="action-controls">{step===1?<button disabled={!service} onClick={()=>{setNotice('');showAppointments();}}>Find appointments <ArrowRight size={18} aria-hidden="true"/></button>:step===2?<><button disabled={!slot} onClick={()=>{setNotice('');setStep(3);}}>Continue to details <ArrowRight size={18} aria-hidden="true"/></button><p className="action-hint">Your time is reserved only after confirmation.</p></>:<><button type="submit" form="contact-form" disabled={busy||!slot||!service||!storageReady||storageError}>{busy?'Confirming…':uncertain?'Retry confirmation':'Confirm appointment'} <ArrowRight size={18} aria-hidden="true"/></button><p className="action-hint" role="status">{busy?'Checking your appointment and saving your booking.':uncertain?'Retrying uses the same request key; it will not duplicate your booking.':'No payment is collected when you book.'}</p></>}</div>
+        </div>
       </div>
       <footer className="page-footer"><span>Fixora · Device diagnosis</span><span>Appointments in India Standard Time</span></footer>
     </main>

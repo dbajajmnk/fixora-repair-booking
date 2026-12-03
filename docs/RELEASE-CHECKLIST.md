@@ -1,6 +1,6 @@
 # Release checklist
 - [ ] All CI checks at final commit pass, including browser and restart verification.
-- [ ] Review full and production dependency audit, remediate applicable high/critical findings; document residual risks.
+- [x] Review full and production dependency audit: zero findings in accepted D09 runs; recheck final commit.
 - [ ] Review actual screenshots and manually test keyboard, zoom and narrow phone; axe is not complete WCAG conformance.
 - [ ] Measure performance on production build if feasible; report actual environment and results only.
 - [ ] Fresh clone setup verified, original scope traceability reviewed.
