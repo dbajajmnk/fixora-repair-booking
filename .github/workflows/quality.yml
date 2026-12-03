@@ -59,5 +59,6 @@ jobs:
           for i in $(seq 1 30); do if curl --fail --silent http://127.0.0.1:3000/api/services >/dev/null; then break; fi; sleep 1; done
           node --import tsx scripts/verify-api.ts
           node --import tsx scripts/verify-booking-api.ts
+          node --import tsx scripts/verify-private-api.ts
       - name: Enforce tracked lockfile
         run: git ls-files --error-unmatch package-lock.json

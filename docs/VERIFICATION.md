@@ -14,3 +14,8 @@ Candidate reported a local build failure at route configuration collection with 
 
 ## BUG-003 — Windows host port binding
 Candidate reported Docker could not bind 127.0.0.1:5432; subsequent migration and seed failed. Exact Windows reservation or process ownership is not established. Compose now defaults to configurable POSTGRES_PORT=5433; example DATABASE_URL and README updated. Internal container port and persistent volume unchanged. Local Docker startup, migration and seed verification pending.
+
+## D04 acceptance
+CI runs 47066199687 and 47066192928 passed at a5c6e281d2eb021ab9ce9aff3d763ffe9a14b4d0; PR #6 merged. Build without credentials, HTTP booking concurrency and retry checks passed. Local Windows port correction still pending confirmation.
+## D05
+Private credential retrieval/cancellation, management page, fragment-based link and HTTP tests implemented. CI and local browser verification pending. Restart persistence test and contact form are remaining scope.
