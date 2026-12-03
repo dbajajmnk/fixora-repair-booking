@@ -1,13 +1,12 @@
 import { createBooking } from '../../../server/services/bookings';
 import { BookingError, parseBookingInput, parseIdempotencyKey } from '../../../server/services/booking-input';
+import { assertSameOrigin } from '../../../server/http/same-origin';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 const headers = { 'Cache-Control': 'no-store' };
 export async function POST(request: Request) {
   try {
-    const origin = request.headers.get('origin');
-    if (origin && origin !== new URL(request.url).origin) throw new BookingError('FORBIDDEN',403,'Request origin is not permitted.');
-    if (request.headers.get('sec-fetch-site') === 'cross-site') throw new BookingError('FORBIDDEN',403,'Request origin is not permitted.');
+    assertSameOrigin(request);
     if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') throw new BookingError('UNSUPPORTED_MEDIA_TYPE',415,'Use JSON booking details.');
     const key = parseIdempotencyKey(request.headers.get('idempotency-key'));
     const reader = request.body?.getReader();

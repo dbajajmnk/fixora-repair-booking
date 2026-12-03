@@ -16,7 +16,7 @@
     "test:db": "node --import tsx --test tests/integration/*.test.ts"
   },
   "dependencies": {
-    "drizzle-orm": "^0.44.7",
+    "drizzle-orm": "0.45.4",
     "lucide-react": "^0.468.0",
     "next": "^16.0.0",
     "pg": "^8.16.3",
@@ -28,7 +28,6 @@
     "@types/pg": "^8.15.5",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "drizzle-kit": "^0.31.5",
     "tsx": "^4.20.6",
     "typescript": "^5.9.0",
     "eslint": "^9.39.0",

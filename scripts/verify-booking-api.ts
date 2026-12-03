@@ -4,8 +4,8 @@ import { getPool, closePool } from '../src/server/db';
 const base='http://127.0.0.1:3000';
 const keys: string[]=[];
 function key(){const value=randomUUID();keys.push(value);return value;}
-async function post(body:unknown,k:string){
- const response=await fetch(base+'/api/bookings',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':k},body:JSON.stringify(body)});
+async function post(body:unknown,k:string,origin?:string){
+ const response=await fetch(base+'/api/bookings',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':k,...(origin?{Origin:origin,'Sec-Fetch-Site':'same-origin'}:{})},body:JSON.stringify(body)});
  assert.equal(response.headers.get('cache-control'),'no-store');
  return {status:response.status,body:await response.json()};
 }
@@ -15,7 +15,7 @@ async function main(){
  const [a,b]=available.slots;
  const input={serviceId:'phone',slotId:a.id,name:'Demo Customer',email:'demo@example.test'};
  const firstKey=key(),secondKey=key();
- const both=await Promise.all([post({...input,pricePaise:1},firstKey),post({...input,serviceId:'laptop'},secondKey)]);
+ const both=await Promise.all([post({...input,pricePaise:1},firstKey,base),post({...input,serviceId:'laptop'},secondKey)]);
  assert.deepEqual(both.map(r=>r.status).sort(),[201,409]);
  const winner=both.findIndex(r=>r.status===201);
  const won=both[winner].body.booking;
@@ -32,6 +32,7 @@ async function main(){
  assert.deepEqual(concurrent[0].body.booking,concurrent[1].body.booking);
  const count=await getPool().query('SELECT count(*)::int AS n FROM bookings WHERE idempotency_key=ANY($1::text[])',[keys]);
  assert.equal(count.rows[0].n,2);
+ const forbidden=await post(input,key(),'https://example.test');assert.equal(forbidden.status,403);
  const invalid=await post({...input,email:'bad'},key());assert.equal(invalid.status,400);
  const missing=await post({...input,slotId:2147483647},key());assert.equal(missing.status,409);
  const past=await getPool().query("INSERT INTO appointment_slots(starts_at,ends_at) VALUES(now()-interval '5 days',now()-interval '5 days'+interval '30 minutes') RETURNING id");

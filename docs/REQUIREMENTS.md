@@ -14,3 +14,5 @@
 | R11 | Three effort sources, one implemented improvement, proposed automation, honest measurements | Partial |
 | R12 | Reproducible setup/seed/test, lockfile, README, verification note, recording | Foundation verified; final submission pending |
 Excluded: payments, email/SMS delivery, admin, chat, reviews, maps, multiple technicians, recurring calendars, full authentication.
+
+D09 adds browser and restart checks for R06–R10; implementation is not acceptance until results are observed. R11 design rationale documented in DESIGN.md; actual effort counts and candidate review pending. R12 recording and final release pending.
