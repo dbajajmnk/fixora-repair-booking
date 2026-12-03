@@ -108,6 +108,9 @@ async function cancel(page){
  await other.waitForFunction(()=>document.activeElement.textContent==='Cancel appointment');
  await click(other,'Cancel appointment');await click(other,'Keep my appointment');await other.getByRole('dialog').waitFor({state:'hidden'});
  await click(other,'Cancel appointment');await audit(other,'cancel confirmation dialog');await width(other);
+ const destructive=other.getByRole('button',{name:'Yes, cancel appointment'});
+ await destructive.hover();assert.equal(await destructive.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(128, 37, 31)','Destructive hover must remain red');
+ const safe=other.getByRole('button',{name:'Keep my appointment'});assert.equal(await safe.evaluate(el=>getComputedStyle(el).minHeight),await destructive.evaluate(el=>getComputedStyle(el).minHeight));
  await other.screenshot({path:out+'/cancel-confirm-dialog.png',fullPage:true});
  // Failed cancellation must retain a recoverable confirmation dialog.
  await other.route('**/api/bookings/cancel',route=>route.fulfill({status:503,contentType:'application/json',body:'{"error":{"code":"TEMPORARILY_UNAVAILABLE"}}'}));

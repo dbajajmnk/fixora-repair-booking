@@ -4,7 +4,7 @@ import type { BookingInput, BookingReceipt } from '../lib/booking';
 import { prepareSubmission, contactErrors, type PendingSubmission } from '../lib/submission';
 import { readPending, savePending, clearPending } from '../lib/pending-storage';
 import { privateBookingLink } from '../lib/private-link';
-import { Smartphone, Laptop, ArrowLeft, ShieldCheck, Clock, Check, Info, CalendarDays, RefreshCw } from 'lucide-react';
+import { Smartphone, Laptop, ArrowLeft, ShieldCheck, Clock, Check, Info, CalendarDays } from 'lucide-react';
 import { type Service, type Slot, slotDate, slotTime } from '../lib/availability';
 import { formatFee } from '../lib/money';
 import { SiteHeader } from '../components/site-header';
@@ -162,7 +162,7 @@ export default function Home() {
           {step===1 ? <>
             <h2 className="section-heading" ref={firstStepHeading} tabIndex={-1} id="service-heading">What can we help you with?</h2><fieldset aria-labelledby="service-heading"><p className="muted">Choose the device you want us to take a look at.</p>
               {services.status==='loading' && <div className="state loading-state" role="status"><span className="loading-mark" aria-hidden="true"/> Loading diagnosis services…</div>}
-              {services.status==='error' && <div className="state"><p role="alert">We couldn’t load our services. Please try again.</p><button className="secondary-action" onClick={()=>{setServices({status:'loading'});setAttempt(n=>n+1);}}>Try again <RefreshCw size={16} aria-hidden="true"/></button></div>}
+              {services.status==='error' && <div className="state"><p role="alert">We couldn’t load our services. Please try again.</p><button className="secondary-action" onClick={()=>{setServices({status:'loading'});setAttempt(n=>n+1);}}>Try again </button></div>}
               {services.status==='ready' && (services.data.length ? <div className="services">{services.data.map(item=>{
                 const Icon = item.id==='phone'?Smartphone:Laptop;
                 return <label key={item.id} className={`service ${selected===item.id?'selected':''}`}><input type="radio" name="service" value={item.id} checked={selected===item.id} onChange={()=>{setSelected(item.id);setSlotId(null);}}/><div className="service-top"><span className="device-icon"><Icon size={32} strokeWidth={1.6} aria-hidden="true"/></span><span className="radio-mark" aria-hidden="true">{selected===item.id&&<Check size={15}/>}</span></div><span className="service-name">{item.name}</span><span className="service-description">{item.description}</span><span className="fee-caption">Diagnostic fee</span><strong>{formatFee(item.pricePaise)}</strong><span className="duration"><Clock size={15} aria-hidden="true"/> {item.durationMinutes} minutes</span></label>;
@@ -173,10 +173,10 @@ export default function Home() {
             <h2 className="section-heading" tabIndex={-1} ref={heading}>When works for you?</h2>
             <p className="muted">Choose an available 30-minute visit. All times are India Standard Time (IST).</p>
             {slots.status==='loading' && <div className="state loading-state" role="status"><span className="loading-mark" aria-hidden="true"/> Checking available appointments…</div>}
-            {slots.status==='error' && <div className="state"><p role="alert">We couldn’t check availability. Your service choice is saved on this page.</p><button className="secondary-action" onClick={loadSlots}>Try again <RefreshCw size={16} aria-hidden="true"/></button></div>}
-            {slots.status==='ready' && (slots.data.length===0 ? <div className="state"><CalendarDays size={32} aria-hidden="true"/><h3>No appointments available</h3><p>All upcoming visits are currently taken. Check again for cancellations.</p><button className="secondary-action" onClick={loadSlots}>Refresh availability <RefreshCw size={16} aria-hidden="true"/></button></div> : <>
-              {[...grouped].map(([date,items])=><fieldset className="slot-group" key={date}><legend><CalendarDays size={17} aria-hidden="true"/> {date}</legend><div className="slot-grid">{items.map(item=><label className={`slot-option ${slotId===item.id?'selected':''}`} key={item.id}><input type="radio" name="slot" aria-label={date+' '+slotTime(item)+' IST'} checked={slotId===item.id} onChange={()=>{setSlotId(item.id);setNotice('');}}/><span>{slotTime(item)}</span>{slotId===item.id&&<Check size={16} aria-hidden="true"/>}</label>)}</div></fieldset>)}
-              <button className="back-action refresh-action" onClick={loadSlots}><RefreshCw size={16} aria-hidden="true"/> Refresh availability</button>
+            {slots.status==='error' && <div className="state"><p role="alert">We couldn’t check availability. Your service choice is saved on this page.</p><button className="secondary-action" onClick={loadSlots}>Try again </button></div>}
+            {slots.status==='ready' && (slots.data.length===0 ? <div className="state"><CalendarDays size={32} aria-hidden="true"/><h3>No appointments available</h3><p>All upcoming visits are currently taken. Check again for cancellations.</p><button className="secondary-action" onClick={loadSlots}>Refresh availability </button></div> : <>
+              {[...grouped].map(([date,items])=><fieldset className="slot-group" key={date}><legend><CalendarDays size={17} aria-hidden="true"/> {date}</legend><div className="slot-grid">{items.map(item=><label className={`slot-option ${slotId===item.id?'selected':''}`} key={item.id}><input type="radio" name="slot" aria-label={date+' '+slotTime(item)+' IST'} checked={slotId===item.id} onChange={()=>{setSlotId(item.id);setNotice('');}}/><span className="radio-mark" aria-hidden="true">{slotId===item.id&&<Check size={15}/>}</span><span className="slot-time">{slotTime(item)}</span></label>)}</div></fieldset>)}
+              <button className="back-action refresh-action" onClick={loadSlots}> Refresh availability</button>
             </>)}
           </> : <>
             <button className="back-action" disabled={busy||uncertain} onClick={()=>{setNotice('');setStep(2);}}><ArrowLeft size={17} aria-hidden="true"/> Change appointment</button>
