@@ -115,6 +115,8 @@ async function cancel(page){
  await page.goto(base);await visible(page.locator('.service').first());
  for(const w of [320,375,390,768,1024,1440]){
   await page.setViewportSize({width:w,height:900});await width(page);
+  const columns=await page.locator('.services').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
+  assert.equal(columns,w<=850?1:2,'Service card columns must match viewport');
   await page.screenshot({path:out+'/service-'+w+'.png',fullPage:true});
  }
  await page.setViewportSize({width:390,height:844});await actionVisible(page,'Find appointments');await primaryStyle(page,'Find appointments');await selectionStyle(page,page.locator('.service').first(),page.locator('input[name=service]').first());await audit(page,'service');console.log('Service responsive and axe checks passed');
@@ -138,6 +140,15 @@ async function cancel(page){
  assert.equal(await nameField.evaluate(el=>getComputedStyle(el).outlineStyle),'none');
 
  await page.getByLabel('Full name').fill('Demo Customer');await page.getByLabel('Email address').fill('demo@example.test');
+ // Simulated short viewport: scrolling must expose focused fields above the fixed action dock.
+ await page.setViewportSize({width:390,height:560});
+ for(const field of [nameField,emailField]){
+  await field.focus();
+  await field.evaluate(el=>el.scrollIntoView({block:'center'}));
+  assert.ok(await field.evaluate(el=>{const r=el.getBoundingClientRect();const dock=document.querySelector('.booking-actions').getBoundingClientRect();return r.top>=0&&r.bottom<=dock.top;}),'Focused field can be revealed above action dock');
+ }
+ await actionVisible(page,'Confirm appointment');
+ await page.setViewportSize({width:390,height:844});
  await actionVisible(page,'Confirm appointment');await primaryStyle(page,'Confirm appointment');await audit(page,'details');console.log('Details axe check passed');await width(page);await page.screenshot({path:out+'/details.png',fullPage:true});
  const navigation=await page.evaluate(()=>{const n=performance.getEntriesByType('navigation')[0];return {domContentLoadedMs:Math.round(n.domContentLoadedEventEnd),loadMs:Math.round(n.loadEventEnd),responseStartMs:Math.round(n.responseStart),transferBytes:n.transferSize};});
  const submitStarted=performance.now();

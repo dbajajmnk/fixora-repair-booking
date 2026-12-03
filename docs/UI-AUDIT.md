@@ -17,3 +17,6 @@ Scope: booking journey (service, appointments, details, interrupted recovery), m
 | Browser coverage | Added pointer/keyboard, field states, primary arrow-free, destructive hover and button height assertions; rerun CI |
 
 DRY, SOLID/SRP, KISS, YAGNI are design constraints, not a numeric compliance certification. No new dependency or speculative framework. No claimed full WCAG conformance. Final release blocked on fresh verification.
+
+## Actual visual review — run 47123465344
+Reviewed 40 PNG captures as contact sheets: service widths, confirmation/cancelled, cancellation modals, validation, conflict, recovery, read loading/error/empty. Tablet service cards were cramped at 768px; stack through 850px. Programmatically focused static headings showed rectangular outlines; suppress static heading decoration only, retaining programmatic focus and interactive keyboard indications. Fixed dock overlays content in full-page captures; short viewport test verifies fields can be scrolled above dock. Real device keyboard, zoom and screen reader not tested. New screenshot/regression run required.
