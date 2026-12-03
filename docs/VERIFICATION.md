@@ -22,3 +22,8 @@ Private credential retrieval/cancellation, management page, fragment-based link 
 
 ## D05 candidate local verification
 Candidate reported npm ci success, Docker healthy on 127.0.0.1:5433, typecheck success, 8/8 unit tests passing, production build success and dev server ready. BUG-002 and BUG-003 original symptoms resolved. Latest migration/seed and browser journey not yet confirmed. ESLint reported one internal anchor navigation error; replaced anchor with Next Link (BUG-004), rerun pending. npm audit summary reports 4 moderate and 1 high vulnerabilities; advisory details and remediation pending. Do not use forced upgrades without review.
+
+## D05 acceptance
+CI 47068923066 and 47068914093 passed for 5025da1ae19ee2441f21785086b582f534084347. PR #8 merged. Dependency audit remains a release gate; Windows port and build symptoms verified resolved by candidate.
+## D06
+Contact form, validation, confirmation navigation, slot conflict recovery with retained input, same-key uncertain retries, and private page stale response protection implemented. Submission unit tests added. CI and real browser checks pending. Uncertain retry state is held in page memory; refreshing loses it, so users should retry before leaving. No real data or tokens in test evidence.

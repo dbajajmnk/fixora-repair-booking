@@ -6,10 +6,10 @@
 | R03 | Server owns price, duration, availability | Read and write APIs verified in CI |
 | R04 | Exactly one confirmed booking per slot across services | Database and HTTP concurrency tests passed |
 | R05 | Safe retries, changed payload rejected | HTTP retry verification passed |
-| R06 | Private unguessable link, no public PII/logging | Private APIs and management page implemented; D05 CI pending |
-| R07 | Confirmation and persistence across reload/restart | Private retrieval implemented; restart and full UI verification pending |
-| R08 | Future confirmed booking cancellation, no fee, slot released | Cancellation API implemented; D05 CI pending |
-| R09 | Loading, validation, empty, conflict, error, confirmation, cancellation | Read and management states implemented; contact/conflict UI pending |
+| R06 | Private unguessable link, no public PII/logging | Private APIs verified in D05 CI; browser flow pending |
+| R07 | Confirmation and persistence across reload/restart | Confirmation navigation and private retrieval implemented; restart/browser verification pending |
+| R08 | Future confirmed booking cancellation, no fee, slot released | Cancellation and rebooking verified in D05 CI |
+| R09 | Loading, validation, empty, conflict, error, confirmation, cancellation | Full journey states implemented; browser verification pending |
 | R10 | Responsive, keyboard, focus, labels, contrast, field errors | Partial, browser checks pending |
 | R11 | Three effort sources, one implemented improvement, proposed automation, honest measurements | Partial |
 | R12 | Reproducible setup/seed/test, lockfile, README, verification note, recording | Foundation verified; final submission pending |

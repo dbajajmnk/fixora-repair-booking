@@ -26,22 +26,25 @@ export default function BookingPage() {
   const token=useRef<string|null>(null);
   const pending=useRef(false);
   useEffect(()=>{
-    const controller=new AbortController();
+    let controller:AbortController;
     const load=()=>{
+      controller?.abort();controller=new AbortController();
+      const signal=controller.signal;
       token.current=tokenFromFragment(window.location.hash);
       if(!token.current){setState({kind:'invalid'});return;}
       setState({kind:'loading'});setConfirm(false);setNotice('');
-      void request(token.current,false,controller.signal).then(value=>{if(!controller.signal.aborted)setState(value);}).catch(()=>{if(!controller.signal.aborted)setState({kind:'error'});});
+      void request(token.current,false,signal).then(value=>{if(!signal.aborted)setState(value);}).catch(()=>{if(!signal.aborted)setState({kind:'error'});});
     };
     load();
     window.addEventListener('hashchange',load);
-    return()=>{controller.abort();window.removeEventListener('hashchange',load);};
+    return()=>{controller?.abort();window.removeEventListener('hashchange',load);};
   },[attempt]);
   async function cancel(){
     if(!token.current||pending.current)return;
+    const credential=token.current;
     pending.current=true;setBusy(true);setNotice('');
-    try{setState(await request(token.current,true));setConfirm(false);setNotice('Cancellation request completed.');}
-    catch(error){setNotice(error instanceof Error?error.message:'Please try again.');}
+    try{const result=await request(credential,true);if(token.current===credential){setState(result);setConfirm(false);setNotice(result.kind==='ready'?'Your appointment is cancelled.':'');}}
+    catch(error){if(token.current===credential)setNotice(error instanceof Error?error.message:'Please try again.');}
     finally{pending.current=false;setBusy(false);}
   }
   const booking=state.kind==='ready'?state.booking:null;
@@ -53,7 +56,7 @@ export default function BookingPage() {
         {state.kind==='invalid'&&<><h1>Booking link unavailable</h1><p>This link is incomplete or invalid. Reopen your original private booking link.</p></>}
         {state.kind==='error'&&<><h1>We couldn’t load your booking</h1><p role="alert">Your saved booking may still be available.</p><button className="secondary-action" onClick={()=>setAttempt(n=>n+1)}>Try again</button></>}
         {booking&&slot&&<>
-          <div className={`booking-status ${booking.status==='CANCELLED'?'cancelled':''}`}>{booking.status==='CONFIRMED'?<CheckCircle2 size={30}/>:<XCircle size={30}/>}<span>{booking.status==='CONFIRMED'?'Appointment confirmed':'Appointment cancelled'}</span></div>
+          <div role="status" className={`booking-status ${booking.status==='CANCELLED'?'cancelled':''}`}>{booking.status==='CONFIRMED'?<CheckCircle2 size={30}/>:<XCircle size={30}/>}<span>{booking.status==='CONFIRMED'?'Appointment confirmed':'Appointment cancelled'}</span></div>
           <h1>{booking.serviceName}</h1>
           <p>{booking.status==='CONFIRMED'?'Bring your device to your scheduled diagnosis.':'Your appointment has been cancelled. No cancellation fee applies.'}</p>
           <div className="private-detail"><CalendarDays size={22} aria-hidden="true"/><div><strong>{slotDate(slot)}</strong><p>{slotTime(slot)} IST · {booking.durationMinutes} minutes</p></div></div>
