@@ -13,6 +13,8 @@
   --field-border: #74887b;
   --control-radius: 12px;
   --control-height: 48px;
+  --control-border: 2px;
+  --focus-emphasis: 1px;
   --error-soft: #fff6f4;
   --error-hover: #80251f;
 }
@@ -20,7 +22,6 @@
 body { margin:0; background:var(--paper); color:var(--ink); font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; line-height:1.55; font-size:16px; }
 button,input { font:inherit; }
 button:not(:disabled) { cursor:pointer; }
-button:focus-visible,a:focus-visible { outline:3px solid var(--focus); outline-offset:3px; }
 a { color:inherit; }
 .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 .header { max-width:1120px; margin:auto; padding:22px 28px; display:flex; align-items:center; justify-content:space-between; gap:12px; border-bottom:1px solid var(--line); }
@@ -57,7 +58,6 @@ legend,.section-heading { font-size:26px; font-weight:750; line-height:1.2; lett
 .service { position:relative; display:flex; flex-direction:column; gap:10px; padding:20px; border:1px solid var(--line); border-radius:17px; cursor:pointer; transition:border-color .15s,background .15s; }
 .service:hover,.slot-option:hover { border-color:var(--accent); }
 .service.selected,.slot-option.selected { background:var(--soft); border-color:var(--accent); }
-.service:has(input:focus-visible),.slot-option:has(input:focus-visible) { outline:3px solid var(--focus); outline-offset:3px; }
 .service input { position:absolute; opacity:0; width:1px; height:1px; }
 
 .service-top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px; }
@@ -112,11 +112,8 @@ legend,.section-heading { font-size:26px; font-weight:750; line-height:1.2; lett
 .field { display:grid; gap:8px; }
 .field label { font-weight:700; font-size:15px; }
 .field input { width:100%; min-width:0; min-height:50px; border:2px solid var(--field-border); border-radius:11px; padding:12px; color:var(--ink); background:var(--surface); }
-.field input:focus { border-color:var(--focus); outline:none; box-shadow:inset 0 0 0 1px var(--focus); }
 .field input[aria-invalid=true] { border-color:var(--error); }
-.field input[aria-invalid=true]:focus { border-color:var(--error); background:var(--error-soft); box-shadow:inset 0 0 0 1px var(--error); }
 .field input:disabled { background:var(--paper); cursor:not-allowed; }
-@media(forced-colors:active) { .field input:focus { outline:2px solid Highlight; outline-offset:-2px; } }
 .field p { font-size:13px; margin:0; }
 .field-error { color:var(--error); font-weight:650; }
 .recovery-notice { margin:0 0 20px; border-color:#b78953; background:#fff5e8; color:#63451e; }
@@ -218,3 +215,27 @@ legend,.section-heading { font-size:26px; font-weight:750; line-height:1.2; lett
 .cancelled-actions { margin-top:22px; }
 
 .copy-fallback { margin:10px 0 0; font-size:13px; color:var(--error); overflow-wrap:anywhere; }
+
+/* One continuous interaction perimeter. Reserve border width in every state. */
+/* Match existing variant specificity while retaining semantic default colours. */
+.service,.slot-option,.primary-action,.secondary-action,.back-action,.dialog-close,.brand,.skip-link { border-width:var(--control-border); border-style:solid; }
+.back-action,.dialog-close,.brand,.skip-link { border-color:transparent; }
+.brand { border-radius:var(--control-radius); }
+/* Same-colour inset emphasis joins the border without another visible ring or layout shift. */
+.service:has(input:focus-visible),.slot-option:has(input:focus-visible),.field input:focus,
+:is(.primary-action,.secondary-action,.back-action,.dialog-close,.brand,.skip-link):focus-visible {
+  border-color:var(--focus); outline:none; box-shadow:inset 0 0 0 var(--focus-emphasis) var(--focus);
+}
+/* A light focus surface keeps the blue perimeter distinguishable from filled buttons. */
+.primary-action:not(:disabled):focus-visible,.primary-action.dialog-destructive:not(:disabled):focus-visible,.skip-link:focus-visible {
+  background:var(--surface); color:var(--ink); border-color:var(--focus);
+}
+.primary-action.dialog-destructive:not(:disabled):focus-visible { color:var(--error); }
+.field input[aria-invalid=true]:focus { border-color:var(--error); background:var(--error-soft); box-shadow:inset 0 0 0 var(--focus-emphasis) var(--error); }
+@media(forced-colors:active) {
+  .service:has(input:focus-visible),.slot-option:has(input:focus-visible),.field input:focus,
+  :is(.primary-action,.secondary-action,.back-action,.dialog-close,.brand,.skip-link):focus-visible,
+  .primary-action.dialog-destructive:not(:disabled):focus-visible,.field input[aria-invalid=true]:focus {
+    border-color:Highlight; outline:1px solid Highlight; outline-offset:-1px; box-shadow:none;
+  }
+}

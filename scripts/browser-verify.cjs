@@ -76,13 +76,29 @@ async function managementLayout(page,state){
  }
  await page.setViewportSize({width:390,height:844});
 }
+const focusBlue='rgb(23, 106, 176)',selectedGreen='rgb(40, 102, 78)',errorRed='rgb(155, 48, 40)';
+async function perimeter(locator,colour){
+ const state=await locator.evaluate(el=>{const css=getComputedStyle(el);return {border:css.borderTopColor,width:css.borderTopWidth,outline:css.outlineStyle,shadow:css.boxShadow};});
+ assert.equal(state.border,colour,'Interaction border colour');
+ assert.equal(state.width,'2px','Shared border width');
+ assert.equal(state.outline,'none','No separate outer outline');
+ return state;
+}
+async function keyboardPerimeter(page,locator){
+ await page.keyboard.press('Tab');await locator.focus();
+ assert.ok(await locator.evaluate(el=>el.matches(':focus-visible')),'Keyboard modality');
+ const state=await perimeter(locator,focusBlue);
+ assert.ok(state.shadow.includes(focusBlue)&&state.shadow.includes('inset'),'Contiguous focus emphasis');
+}
 async function selectionStyle(page,card,radio){
  await card.click();assert.ok(await radio.isChecked());
- assert.equal(await card.evaluate(el=>getComputedStyle(el).boxShadow),'none','No redundant selection shadow');
- assert.equal(await card.evaluate(el=>getComputedStyle(el).outlineStyle),'none','Pointer selection must not show keyboard outline');
- // Establish keyboard modality, then refocus the native radio.
+ assert.equal((await perimeter(card,selectedGreen)).shadow,'none','Pointer selection has one perimeter');
  await page.keyboard.press('Tab');await radio.focus();
- assert.equal(await card.evaluate(el=>getComputedStyle(el).outlineStyle),'solid','Keyboard focus must remain visible');
+ const state=await perimeter(card,focusBlue);
+ assert.ok(state.shadow.includes(focusBlue)&&state.shadow.includes('inset'),'Keyboard focus remains visible');
+ assert.ok(await radio.isChecked(),'Focus does not change selection');
+ await radio.evaluate(el=>el.blur());
+ assert.equal((await perimeter(card,selectedGreen)).shadow,'none','Blur restores selected perimeter');
 }
 async function primaryStyle(page,name){
  const button=page.getByRole('button',{name,exact:true});
@@ -119,8 +135,8 @@ async function cancel(page){
   assert.equal(columns,w<=850?1:2,'Service card columns must match viewport');
   await page.screenshot({path:out+'/service-'+w+'.png',fullPage:true});
  }
- await page.setViewportSize({width:390,height:844});await actionVisible(page,'Find appointments');await primaryStyle(page,'Find appointments');await selectionStyle(page,page.locator('.service').first(),page.locator('input[name=service]').first());await audit(page,'service');console.log('Service responsive and axe checks passed');
- await service(page);await actionVisible(page,'Continue to details');await primaryStyle(page,'Continue to details');await selectionStyle(page,page.locator('.slot-option').first(),page.locator('input[name=slot]').first());await audit(page,'appointments');console.log('Appointment axe check passed');await width(page);
+ await page.setViewportSize({width:390,height:844});await keyboardPerimeter(page,page.getByRole('link',{name:'Fixora home'}));await actionVisible(page,'Find appointments');await primaryStyle(page,'Find appointments');await selectionStyle(page,page.locator('.service').first(),page.locator('input[name=service]').first());await keyboardPerimeter(page,page.getByRole('button',{name:'Find appointments'}));await audit(page,'service');console.log('Service responsive and axe checks passed');
+ await service(page);await actionVisible(page,'Continue to details');await primaryStyle(page,'Continue to details');await selectionStyle(page,page.locator('.slot-option').first(),page.locator('input[name=slot]').first());await keyboardPerimeter(page,page.getByRole('button',{name:'Change service'}));await keyboardPerimeter(page,page.getByRole('button',{name:'Continue to details'}));await audit(page,'appointments');console.log('Appointment axe check passed');await width(page);
  await page.screenshot({path:out+'/appointments.png',fullPage:true});
  await page.locator('.slot-option').first().click();await click(page,'Continue to details');
  await click(page,'Confirm appointment');await visible(page.getByText('Enter a name of 1–100 characters.'));
@@ -134,6 +150,7 @@ async function cancel(page){
  await page.keyboard.press('Tab');
  assert.ok(await emailField.evaluate(el=>el===document.activeElement),'Keyboard reaches email');
  assert.ok(await emailField.evaluate(el=>getComputedStyle(el).backgroundColor==='rgb(255, 246, 244)'),'Focused invalid input has distinct fill');
+ assert.ok((await perimeter(emailField,errorRed)).shadow.includes(errorRed),'Invalid focus uses contiguous red emphasis');
  await page.screenshot({path:out+'/details-validation.png',fullPage:true});
  await nameField.fill('Demo Customer');
  assert.ok(await nameField.evaluate(el=>getComputedStyle(el).borderTopColor==='rgb(23, 106, 176)'),'Valid focused input has single focus border');
@@ -149,6 +166,7 @@ async function cancel(page){
  }
  await actionVisible(page,'Confirm appointment');
  await page.setViewportSize({width:390,height:844});
+ await keyboardPerimeter(page,nameField);await keyboardPerimeter(page,emailField);await keyboardPerimeter(page,page.getByRole('button',{name:'Confirm appointment'}));
  await actionVisible(page,'Confirm appointment');await primaryStyle(page,'Confirm appointment');await audit(page,'details');console.log('Details axe check passed');await width(page);await page.screenshot({path:out+'/details.png',fullPage:true});
  const navigation=await page.evaluate(()=>{const n=performance.getEntriesByType('navigation')[0];return {domContentLoadedMs:Math.round(n.domContentLoadedEventEnd),loadMs:Math.round(n.loadEventEnd),responseStartMs:Math.round(n.responseStart),transferBytes:n.transferSize};});
  const submitStarted=performance.now();
@@ -157,6 +175,7 @@ async function cancel(page){
  await writeFile(out+'/performance.json',JSON.stringify({environment:'CI Chromium, production build, loopback; single sample, not field Core Web Vitals',navigation,confirmationMs},null,2));console.log('Observed timing sample:',JSON.stringify({navigation,confirmationMs}));
  const link=page.url();assert.ok(new URL(link).hash.length>40);
  await managementLayout(page,'confirmed');
+ await keyboardPerimeter(page,page.getByRole('button',{name:'Copy private link'}));await keyboardPerimeter(page,page.getByRole('button',{name:'Refresh booking status'}));await keyboardPerimeter(page,page.getByRole('button',{name:'Cancel appointment'}));await keyboardPerimeter(page,page.getByRole('link',{name:'Back to home'}));
  await privateRecovery(context,link);
  // Deterministic clipboard failure/success; no private credential is logged.
  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw new Error('Clipboard unavailable');}}}));
@@ -179,6 +198,7 @@ async function cancel(page){
  await click(other,'Cancel appointment');await click(other,'Keep my appointment');await other.getByRole('dialog').waitFor({state:'hidden'});
  await click(other,'Cancel appointment');await audit(other,'cancel confirmation dialog');await width(other);
  const destructive=other.getByRole('button',{name:'Yes, cancel appointment'});
+ await keyboardPerimeter(other,other.getByRole('button',{name:'Close cancellation confirmation'}));await keyboardPerimeter(other,other.getByRole('button',{name:'Keep my appointment'}));await keyboardPerimeter(other,destructive);await destructive.evaluate(el=>el.blur());
  await destructive.hover();assert.equal(await destructive.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(128, 37, 31)','Destructive hover must remain red');
  const safe=other.getByRole('button',{name:'Keep my appointment'});assert.equal(await safe.evaluate(el=>getComputedStyle(el).minHeight),await destructive.evaluate(el=>getComputedStyle(el).minHeight));
  await other.screenshot({path:out+'/cancel-confirm-dialog.png',fullPage:true});
@@ -191,7 +211,7 @@ async function cancel(page){
  await other.goto(link);await visible(other.getByRole('heading',{name:'Your booking is cancelled.'}));await cancelledState(other);
  await other.getByRole('link',{name:'Return to home',exact:true}).click();await other.waitForURL(base+'/');await visible(other.locator('.service').first());
  await page.reload();await visible(page.getByRole('heading',{name:'Your booking is cancelled.'}));
- await managementLayout(page,'cancelled');await other.close();
+ await managementLayout(page,'cancelled');await keyboardPerimeter(page,page.getByRole('link',{name:'Return to home',exact:true}));await other.close();
  // Real competing requests from two isolated browser sessions.
  const rivalContext=await browser.newContext({viewport:{width:390,height:844}});const rival=await rivalContext.newPage();
  await service(page);await service(rival,'laptop');await details(page);await details(rival);
