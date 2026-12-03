@@ -32,3 +32,8 @@ Contact form, validation, confirmation navigation, slot conflict recovery with r
 CI runs 47073614392 and 47073575900 passed at f017f735b0262d1e22cebe5563741f2f68bd9c06; PR #10 merged. Candidate confirmed local seed and development server after correcting .env port mismatch (BUG-007). Full browser journey remains unverified.
 ## D07
 Shared header and progress, responsive stylesheet, clearer stage headings, service pricing, loading indicators, live summary and confirmation hierarchy implemented. No new dependencies. Visual/browser and CI verification pending. Security audit, restart and durable uncertain retry remain release gates.
+
+## D07 acceptance
+CI runs 47077454248 and 47077414871 passed; PR #12 merged into dev. Browser visual acceptance remains pending.
+## D08
+Session-scoped pending submission recovery, request timeout, focus navigation, skip link and cancellation focus handling implemented. Storage tests added; CI and browser acceptance pending. Pending request data includes fictional contact details and a confidential retry key; it is kept in sessionStorage only during unresolved submissions, cleared after definitive results, not logged. Closing a tab or clearing storage may lose recovery data; no cross-device recovery. Storage failure blocks sending a new request rather than silently losing retry protection. No auto-submit after reload.
