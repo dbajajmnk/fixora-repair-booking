@@ -88,3 +88,6 @@ Reviewed routes, request validation, token cryptography, origin checking, pool c
 
 ## F03 visual review
 Runs 47123465344 and 47123452312 passed; detailed logs verified 16 unit and 2 database tests, expanded recovery, restart, build, lint/typecheck and zero reported dependency audit findings. Inspected five contact sheets containing 40 actual PNG captures from artifact 15731951908. Corrected cramped tablet card layout and programmatic static heading outline, preserved interactive focus. Added short-viewport field reveal and responsive card geometry assertions. Fresh CI pending; actual phone keyboard, zoom, screen reader and recording remain separate manual checks.
+
+## F04 documentation closure
+Verified final visual application commit 6e37bbd: CI 47124394632 and 47124385204 success, 16 unit/2 DB, public/private recovery, restart, production build and zero reported dependency vulnerabilities. Consolidated evaluator-facing README, verification note, assignment traceability and release checklist; recording guide explicitly requires persisted-state demonstration. Documentation-only update, fresh CI pending. Final local manual checks and recording not claimed complete.

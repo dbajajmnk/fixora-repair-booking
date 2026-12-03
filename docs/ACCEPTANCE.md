@@ -1,36 +1,40 @@
-# Verification summary
+# Verification note
 
-## Observed evidence (2026-12-03)
-- Baseline commit 69f687fd231efe4a2e0b8622d1160d1e50466a0b: [run 47082813775](https://github.com/techlambda-services/fixora-repair-booking/actions/runs/47082813775) and [run 47082804486](https://github.com/techlambda-services/fixora-repair-booking/actions/runs/47082804486) both passed; PR #16 merged.
-- Mobile candidate 444fdcabd85ca5a77059ed85a34a45d9c3955b90: [run 47086944754](https://github.com/techlambda-services/fixora-repair-booking/actions/runs/47086944754) passed. Second run was in progress at authoring; final commit must be checked separately.
-- 15/15 unit tests; 2/2 database integration tests; lint, typecheck, production build, strict npm ci, full/production audits (zero reported findings).
-- Actual Chromium journey: service keyboard selection, required fields, confirmation, private link reload/reopen, cancellation, two competing browser contexts, retained contact fields and replay after a lost committed response. HTTP tests additionally establish exactly one winner, server-authoritative fees, same-key concurrent replay, changed payload rejection, private credential rejection, repeated cancellation and slot rebooking.
-- Two application process restarts preserve booking then cancelled state.
-- Six service viewport widths (320,375,390,768,1024,1440px), five axe scans (service, appointment, details, confirmation, cancelled). Mobile primary action checked within 390px viewport in three stages.
-- Windows candidate confirmed Docker healthy, port correction, migration/seed, build and dev startup. Do not conflate with manual acceptance of every browser state.
+## Latest verified application source (2026-12-03)
 
-## Measured sample
-Run 47086944754: production Next.js, CI Chromium, loopback, one navigation and confirmation sample.
-| Metric | Observed |
-|---|---:|
-| Navigation response start | 4 ms |
-| DOM content loaded | 9 ms |
-| Load event end | 22 ms |
-| Navigation transfer size | 300 bytes |
-| Confirmation action to heading visible | 103 ms |
+Commit `6e37bbdb0d13d416578dbe16549e3980965ac897`: [CI 47124394632](https://github.com/techlambda-services/fixora-repair-booking/actions/runs/47124394632) and [CI 47124385204](https://github.com/techlambda-services/fixora-repair-booking/actions/runs/47124385204) both passed. Documentation-only changes following this commit require their own release CI.
 
-The navigation sample may reflect cache reuse; it is not a cold-load benchmark or total asset size. No Lighthouse, LCP, CLS, INP or field performance claim.
+| Check | Observed result |
+|---|---|
+| Locked dependency installation, lint, typecheck, production build | Passed |
+| Unit tests | 16 passed, 0 failed |
+| PostgreSQL integration tests | 2 passed, 0 failed |
+| Repeat migration and seed | Passed |
+| Live HTTP APIs and restart persistence | Passed |
+| Chromium browser regression | Passed |
+| Full and production npm audits | Zero reported vulnerabilities at check time |
 
-## Effort evidence
-Conflict test observes both name and email unchanged after reselecting a slot: 0 contact fields re-entered in that scenario. Without retention, two fields would need re-entry (counterfactual, not a measured baseline). No observed time savings, conversion rate or staff-hours claim. Proposed staff preparation list remains unimplemented; it is an idea, not an extra dashboard or notification system.
+## Concurrency and retry verification
 
-## Remaining release checks
-Review final-commit CI, actual latest screenshots, manual narrow-screen keyboard/zoom and screen-reader behavior, candidate demonstration and contribution disclosure. Automated axe does not establish full WCAG compliance. No guarantee against undiscovered vulnerabilities.
+- `scripts/verify-booking-api.ts`: live HTTP competing requests for the same slot across services; exactly one succeeds and one returns 409. Same normalized payload and key replay returns the original receipt; changed payload with the same key is rejected. Server-authoritative pricing and invalid requests are checked.
+- `scripts/browser-verify.cjs`: two isolated browser contexts compete for one slot. The loser selects another appointment; both name and email remain populated. A response is deliberately lost after a real server commit; reload restores the pending request and the identical key replays with HTTP 200, without a duplicate booking.
+- `scripts/verify-private-api.ts`: private credential rejection, cancellation, repeat cancellation, rebooking and past appointment behavior.
+- `scripts/verify-restart.cjs`: application process restarts preserve confirmed and cancelled state. A database-volume restart was not independently tested.
 
-## Recent verified changes
-- [UI consistency run 47101992135](https://github.com/techlambda-services/fixora-repair-booking/actions/runs/47101992135) and [47101985908](https://github.com/techlambda-services/fixora-repair-booking/actions/runs/47101985908) passed; PR #30 merged.
-- [Copy feedback run 47106579751](https://github.com/techlambda-services/fixora-repair-booking/actions/runs/47106579751) and [47106568750](https://github.com/techlambda-services/fixora-repair-booking/actions/runs/47106568750) passed; candidate independently confirmed revised copy feedback locally.
-- Expanded browser suite introduces controlled service/slot/private read failures, empty responses, loading states, retry and recovery with desktop/mobile screenshots and axe scans. These are simulated UI failure conditions; real database failure behavior is not inferred from them. New runs pending.
+The workflow provisions an isolated PostgreSQL instance and starts the production build. These are executed tests, not hypothetical scenarios.
 
-## F03 visual evidence
-Both code-quality runs [47123465344](https://github.com/techlambda-services/fixora-repair-booking/actions/runs/47123465344) and [47123452312](https://github.com/techlambda-services/fixora-repair-booking/actions/runs/47123452312) passed. Detailed first-run logs: 16/16 unit, 2/2 database, public/private recovery, browser regression, build, lint, typecheck, restart, zero reported full/production npm audit vulnerabilities. Downloaded [browser artifact](https://github.com/techlambda-services/fixora-repair-booking/actions/runs/47123465344/artifacts/15731951908), reviewed contact sheets covering all 40 PNG screenshots. Observed cramped tablet service cards and visible rectangular outlines on programmatically focused static headings. Adjusted tablet card layout and static heading focus decoration; interactive focus unchanged. Added short viewport scroll-to-reveal checks for fields above the fixed dock; this is not real device virtual keyboard testing. Fresh CI pending. Manual screen reader, zoom, real phone and recording remain pending.
+## UI evidence
+
+Service view checked at 320, 375, 390, 768, 1024 and 1440px; management layout at 320, 390, 768, 1024 and 1440px. Browser assertions cover interactive focus, validation, cancellation dialogs, copy feedback, tablet card geometry, mobile action visibility, and field reveal above the dock in a short simulated viewport. Loading, empty and error states use controlled API responses; this does not prove real database outage recovery.
+
+[Earlier actual browser artifact (40 PNGs)](https://github.com/techlambda-services/fixora-repair-booking/actions/runs/47123465344/artifacts/15731951908) was reviewed as contact sheets; findings led to the final tablet/static-heading changes. Final visual inspection of those changes remains separate from passing geometry tests.
+
+## Effort and performance
+
+Conflict scenario: 0 contact fields re-entered; two fields retained. Two re-entered fields without retention is a counterfactual, not a measured baseline. Staff preparation list is proposed only. No measured time savings, conversion improvement or staff-hours claims.
+
+Earlier run [47086944754](https://github.com/techlambda-services/fixora-repair-booking/actions/runs/47086944754) recorded one loopback sample: response start 4 ms, DOM content loaded 9 ms, load 22 ms, navigation transfer 300 bytes, confirmation 103 ms. Cache reuse possible; not total asset size, cold-load benchmark or field Core Web Vitals.
+
+## Manual versus automated
+
+Candidate confirmed Windows/Docker setup, environment correction, migration/seed, build/dev startup, incognito behavior and revised clipboard feedback. Candidate supplied UI observations. Real mobile keyboard, browser zoom, screen reader, final fresh local clone and screen recording are not claimed complete. Axe checks do not certify full WCAG compliance. Final release verification and recording remain outstanding.

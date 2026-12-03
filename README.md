@@ -38,7 +38,7 @@ npm audit --omit=dev
 ```
 GitHub Actions provisions a dedicated PostgreSQL test database, verifies the locked installation, repeat migrations/seed, integration tests, production HTTP APIs, restart persistence and isolated Chromium journeys with axe scans. Browser scripts deliberately target CI fixtures; do not run against personal or production data.
 
-[Passing baseline CI](https://github.com/techlambda-services/fixora-repair-booking/actions/runs/47082813775): 15 unit tests, 2 database tests, six service viewport widths, five axe scans, actual concurrent browser bookings, lost-response replay and two server restarts; full and production npm audits reported zero findings. [Mobile refinement CI](https://github.com/techlambda-services/fixora-repair-booking/actions/runs/47086944754) also passed with a single local browser timing sample. See [verification summary](docs/ACCEPTANCE.md) for evidence and boundaries. Check Actions for the final commit.
+[Verified application CI](https://github.com/techlambda-services/fixora-repair-booking/actions/runs/47124394632) and [second workflow](https://github.com/techlambda-services/fixora-repair-booking/actions/runs/47124385204): 16 unit tests, 2 database integration tests, live API concurrency and replay, restart persistence, browser recovery and responsive checks, zero reported full/production npm audit findings. See [verification summary](docs/ACCEPTANCE.md) for exact evidence, manual checks and limitations. Check Actions for the final release commit.
 
 ## Architecture and decisions
 
@@ -56,7 +56,7 @@ Three sources: ambiguous fees/service choice, re-entering contact details after 
 
 ## Boundaries
 
-This demo uses one technician and a fixed seed horizon; no payments, SMS/email delivery, admin, accounts or multiple technicians. Anyone possessing the private link can access/cancel the booking. Keep links and retry keys confidential. Same-tab session storage holds the unresolved request including contact fields until definitive resolution; clearing storage or closing the tab can lose recovery. No automatic resubmission. Direct hosting is assumed; HTTPS, trusted proxy configuration, rate limits and credential lifecycle would need review for public deployment. Automated axe scans are not a full accessibility certification. Performance samples are loopback measurements, not field Core Web Vitals.
+Assumptions: the shop has one technician, appointment availability is a live snapshot rather than a reservation, and the six seeded appointments occur at 10:00 and 14:00 IST on the next three calendar dates. This demo uses a fixed seed horizon; no payments, SMS/email delivery, admin, accounts or multiple technicians. Anyone possessing the private link can access/cancel the booking. Keep links and retry keys confidential. Same-tab session storage holds the unresolved request including contact fields until definitive resolution; clearing storage or closing the tab can lose recovery. No automatic resubmission. Direct hosting is assumed; HTTPS, trusted proxy configuration, rate limits and credential lifecycle would need review for public deployment. Automated axe scans are not a full accessibility certification. Performance samples are loopback measurements, not field Core Web Vitals.
 
 ## AI assistance
 
