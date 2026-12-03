@@ -1,4 +1,4 @@
-import { pool } from '../db';
+import { getPool } from '../db';
 import { createBookingToken, decryptToken } from '../security/booking-token';
 import { BookingError, requestHash } from './booking-input';
 import type { BookingInput, BookingReceipt } from '../../lib/booking';
@@ -8,7 +8,7 @@ function receipt(row: Row, token: string): BookingReceipt {
   return { id: row.id, serviceId: row.service_id, slotId: row.slot_id, status: row.status, pricePaise: row.price_paise, durationMinutes: row.duration_minutes, startsAt: row.starts_at.toISOString(), endsAt: row.ends_at.toISOString(), privateToken: token };
 }
 export async function createBooking(input: BookingInput, idempotencyKey: string) {
-  const client = await pool.connect();
+  const client = await getPool().connect();
   const hash = requestHash(input);
   try {
     await client.query('BEGIN');

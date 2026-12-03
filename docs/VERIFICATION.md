@@ -8,3 +8,6 @@ Live public service and availability routes, client states, IST formatting and H
 CI runs 47062836731 and 47062800619 completed successfully for 0a354adad78fe01b249e45bf46651effcd3638d3. PR #4 merged into dev. Local visual verification remains pending.
 ## D04
 Transactional booking endpoint, idempotency, token encryption and HTTP test script implemented. CI pending. Full private access, cancellation and contact-details UI remain pending. Tests use fictional data only.
+
+## BUG-002
+Candidate reported a local build failure at route configuration collection with DATABASE_URL missing. Replaced eager initialization with lazy accessors, added a configuration unit test and changed CI to build without runtime credentials. Configured project-specific Turbopack root. Fix verification pending.

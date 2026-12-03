@@ -46,7 +46,11 @@ jobs:
           npm run db:seed
           node --import tsx scripts/verify-seed.ts
       - run: npm run test:db
-      - run: npm run build
+      - name: Build without runtime database configuration
+        run: |
+          mv .env .env.ci-temp
+          trap 'mv .env.ci-temp .env' EXIT
+          env -u DATABASE_URL -u BOOKING_TOKEN_KEY npm run build
       - name: Verify live HTTP APIs
         run: |
           npm run start -- --hostname 127.0.0.1 > /tmp/fixora-server.log 2>&1 &

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { pool } from '../src/server/db';
+import { getPool, closePool } from '../src/server/db';
 const base='http://127.0.0.1:3000';
 const keys: string[]=[];
 function key(){const value=randomUUID();keys.push(value);return value;}
@@ -30,13 +30,13 @@ async function main(){
  const concurrent=await Promise.all([post({...input,slotId:b.id},retryKey),post({...input,slotId:b.id},retryKey)]);
  assert.deepEqual(concurrent.map(r=>r.status).sort(),[200,201]);
  assert.deepEqual(concurrent[0].body.booking,concurrent[1].body.booking);
- const count=await pool.query('SELECT count(*)::int AS n FROM bookings WHERE idempotency_key=ANY($1::text[])',[keys]);
+ const count=await getPool().query('SELECT count(*)::int AS n FROM bookings WHERE idempotency_key=ANY($1::text[])',[keys]);
  assert.equal(count.rows[0].n,2);
  const invalid=await post({...input,email:'bad'},key());assert.equal(invalid.status,400);
  const missing=await post({...input,slotId:2147483647},key());assert.equal(missing.status,409);
- const past=await pool.query("INSERT INTO appointment_slots(starts_at,ends_at) VALUES(now()-interval '5 days',now()-interval '5 days'+interval '30 minutes') RETURNING id");
+ const past=await getPool().query("INSERT INTO appointment_slots(starts_at,ends_at) VALUES(now()-interval '5 days',now()-interval '5 days'+interval '30 minutes') RETURNING id");
  try{const result=await post({...input,slotId:past.rows[0].id},key());assert.equal(result.status,409);}
- finally{await pool.query('DELETE FROM appointment_slots WHERE id=$1',[past.rows[0].id]);}
+ finally{await getPool().query('DELETE FROM appointment_slots WHERE id=$1',[past.rows[0].id]);}
  console.log('HTTP booking: one winner, conflict, authoritative fees, sequential and simultaneous retries, changed payload rejection, invalid and past slots verified.');
 }
-main().catch(error=>{console.error(error instanceof Error?error.message:'Booking verification failed');process.exitCode=1;}).finally(async()=>{try{if(keys.length)await pool.query('DELETE FROM bookings WHERE idempotency_key=ANY($1::text[])',[keys]);}finally{await pool.end();}});
+main().catch(error=>{console.error(error instanceof Error?error.message:'Booking verification failed');process.exitCode=1;}).finally(async()=>{try{if(keys.length)await getPool().query('DELETE FROM bookings WHERE idempotency_key=ANY($1::text[])',[keys]);}finally{await closePool();}});
