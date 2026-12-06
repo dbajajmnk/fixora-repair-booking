@@ -1,37 +1,167 @@
-# Architecture, API and data integrity
+# Architecture
 
-Next.js App Router renders the React customer journey and exposes Node.js route handlers. Shared pure contact validation is used at both boundaries; the server independently validates every request. SQL migrations are authoritative; Drizzle maps tables for typed reads, and parameterized pg queries implement booking transactions. No generic repository layer, state-management library or DI container is needed.
+Fixora is a modular full-stack application, not a microservice system. Next.js provides the UI and server route handlers; PostgreSQL is the persistent source of truth. The design prioritizes correctness of one shared appointment resource and a short account-free customer journey.
 
-## Data model
-SQL migrations are authoritative; Drizzle maps tables for typed queries. Migration uses a transaction, advisory lock and checksum. Seed uses the same lock; inserts two slots daily at 10:00 and 14:00 IST on the next three dates only if the slot table is empty. Existing history is retained; expired slots are not automatically replenished.
+## 1. System boundaries
 
-| Entity | Purpose |
-|---|---|
-| services | Fixed diagnostic fee in paise and duration |
-| appointment_slots | Shared technician's start/end timestamps |
-| bookings | Customer fields, status, price/duration snapshot, slot/service relations, request key/hash, token digest/ciphertext |
-| fixora_migrations | Applied migration names and checksums |
+```mermaid
+flowchart TD
+    Browser[React browser UI] -->|JSON over HTTP| Routes[Next.js Node.js route handlers]
+    Routes --> Validation[Input validation and credential checks]
+    Validation --> Availability[Service and slot reads]
+    Validation --> Booking[Booking and retry service]
+    Validation --> Management[Private read and cancellation service]
+    Availability --> DB[(PostgreSQL)]
+    Booking --> DB
+    Management --> DB
+    Booking --> Crypto[Token digest and authenticated encryption]
+```
 
-GiST exclusion prevents slot overlaps; a partial unique index limits confirmed bookings to one per slot. Cancelled history remains. Unique idempotency key plus request hash protects replay; SHA-256 digest and AES-GCM encrypted token protect private access/replay. Transaction locks serialize competing writes. Cancellation retains history while releasing capacity.
+| Layer | Location | Responsibility |
+| --- | --- | --- |
+| Journey and management UI | `src/app/page.tsx`, `src/app/booking/` | Customer flow, state, feedback and recovery |
+| Shared UI and domain helpers | `src/components/`, `src/lib/` | Header/progress, validation, formatting, retry storage and private links |
+| HTTP boundary | `src/app/api/`, `src/server/http/` | Parse requests, validate origin, authorize access, return safe responses |
+| Domain services | `src/server/services/` | Read availability, create/replay booking, cancel or retrieve private booking |
+| Persistence | `src/server/db/`, `drizzle/` | Database pool, typed mappings and authoritative SQL migration |
+| Security | `src/server/security/booking-token.ts` | Random credential, digest and authenticated encryption |
 
-The persistent Docker volume is configured for local retention; application restart evidence is in [VERIFICATION.md](VERIFICATION.md).
+Shared contact validation avoids duplicated rules, but the server independently validates every request. The database pool is initialized lazily so a production build does not require live database configuration.
 
-## Transaction and credential design
-The database is authoritative for service fees and duration. The transaction serializes same-key requests with a transaction-scoped advisory lock, then locks the shared appointment row. A fresh statement checks that the slot is future and not confirmed, and inserts only if available. PostgreSQL partial uniqueness is the final defense even against a writer bypassing the locking protocol. All locks release on commit/rollback. Same key plus normalized payload returns the original booking and private credential, including current status; it never creates a new booking. Different payload returns conflict. A cancelled booking remains tied to its original key.
-Token digest and authenticated encrypted token are stored, not raw token. A persistent 32-byte encryption key is required. Request keys must also be random and confidential because a matching replay can recover the token. Private access verifies SHA-256 digest of bearer token; cancellation locks the slot and booking in a transaction and preserves historical records. No payment, notification or account system.
+## 2. Data model
 
-## API contracts
-### Public read APIs
-GET /api/services returns { services: [{ id, name, description, pricePaise, durationMinutes }] }.
-GET /api/slots returns { slots: [{ id, startsAt, endsAt }], timezone: "Asia/Kolkata" }. Timestamps are ISO UTC; clients format in the shop timezone. Availability is shared across services and excludes past and confirmed slots. Cancelled history does not occupy a slot.
-Both endpoints use Cache-Control: no-store, and return HTTP 503 with a generic error when the database cannot be queried. No customer fields or private tokens are returned. Availability is a snapshot, not a reservation; booking creation revalidates atomically.
+```mermaid
+erDiagram
+    services ||--o{ bookings : selected_for
+    appointment_slots ||--o{ bookings : history
+    services {
+        text id PK
+        text name
+        int price_paise
+        int duration_minutes
+    }
+    appointment_slots {
+        int id PK
+        timestamptz starts_at
+        timestamptz ends_at
+    }
+    bookings {
+        uuid id PK
+        text service_id FK
+        int slot_id FK
+        text status
+        text customer_name
+        text email
+        int price_paise
+        int duration_minutes
+        text idempotency_key UK
+        text request_hash
+        text private_token_digest UK
+        text private_token_ciphertext
+        timestamptz cancelled_at
+    }
+```
 
-### Create booking
-POST /api/bookings with JSON {serviceId,slotId,name,email} and Idempotency-Key UUID v4 header. Client-supplied price and duration fields are ignored. Returns 201 {booking,replayed:false}; identical normalized retry returns 200 {booking,replayed:true} with the same private token and current status. Changed payload with same key returns 409 IDEMPOTENCY_CONFLICT. Unavailable or past slot returns 409 SLOT_UNAVAILABLE. Invalid input returns 400 with field errors; unsupported media type 415, body over 8 KiB 413, cross-origin request 403, unexpected failure 503. Retry uncertain failures with the same key and unchanged payload. A rejected conflict does not create a booking; select another slot and generate a new key. Never log or share request keys or private tokens.
-Transaction locks a hash of the request key then the selected slot; a fresh SQL statement checks time and occupancy, with the partial unique index as final defense. Private token is server-generated with 256 bits of entropy; SHA-256 digest supports future access lookup and AES-256-GCM ciphertext permits exact replay. Keep BOOKING_TOKEN_KEY stable and secret across restarts; loss prevents token replay. Treat both request key and private token as bearer secrets. Private retrieval and cancellation are described below.
+This diagram shows the principal domain fields, not every physical column. `fixora_migrations` separately records applied migration names and checksums.
 
-### Private booking management
-GET /api/bookings/private and POST /api/bookings/cancel require Authorization: Bearer <43-character base64url token>. Missing, malformed or unknown credentials all return identical 404; a booking ID alone is not authorization. Private responses contain customer details only after credential validation, use private, no-store and no-referrer, and never echo the credential or internal digests. Cancellation locks the shared slot then booking, atomically changes a future confirmed booking to CANCELLED and releases capacity. Repeat cancellation returns 200 with unchanged cancellation timestamp; past confirmed appointments return 409 CANCELLATION_CLOSED. Cross-origin cancellation is rejected. A private link uses /booking#TOKEN so the credential is absent from HTTP URLs, ordinary access logs and referrers. The browser sends it in the Authorization header. Anyone possessing the link has access; no account or revocation mechanism is included. Avoid logging authorization headers. HTTPS is required for nonlocal deployment. Browser history and clipboard may retain the link.
+- Monetary values are integer paise. A booking stores a price and duration snapshot from the service catalogue.
+- Slots hold actual timestamps; the UI formats them in `Asia/Kolkata`. Both service types use the same slots.
+- A PostgreSQL exclusion constraint prevents overlapping slots. A partial unique index (`uq_confirmed_slot`) permits at most one `CONFIRMED` booking per slot while retaining cancelled history.
+- The idempotency key is unique; the request hash detects changed payloads. The token digest supports private access lookup.
+- Migration and seed use a transaction/advisory lock. On first setup, seed inserts six appointments over the next three dates if the slot table is empty. It does not delete history or replenish expired slots.
 
-## Maintainability and limits
-Explicit booking SQL projections avoid returning unnecessary customer fields; request hashing precedes connection acquisition. Routes delegate to cohesive transaction services. Direct-host origin validation does not trust arbitrary forwarded headers. Rate limiting, token revocation, production monitoring and trusted reverse-proxy deployment are outside the local demo. The source review is not a penetration test.
+## 3. Booking transaction and concurrency
+
+Creation acquires a transaction-scoped advisory lock on a hash of the request key, checks for a matching existing booking, then locks the chosen appointment row. A fresh SQL statement checks the current time and occupancy before inserting with server-derived price and duration. The partial unique index protects the invariant even if a writer bypasses the locking protocol. Commit/rollback releases transaction locks.
+
+```mermaid
+sequenceDiagram
+    participant A as Customer A (phone)
+    participant B as Customer B (laptop)
+    participant API as Booking service
+    participant DB as PostgreSQL
+    par Competing requests
+        A->>API: POST same slot, key A
+    and
+        B->>API: POST same slot, key B
+    end
+    API->>DB: A locks slot and checks availability
+    API->>DB: B waits for slot lock
+    API->>DB: A inserts confirmed booking and commits
+    API-->>A: 201 Created
+    DB-->>API: B obtains lock, slot now occupied
+    API-->>B: 409 SLOT_UNAVAILABLE
+    Note over A,B: Either customer may win; exactly one succeeds.
+```
+
+Cancellation finds the immutable slot ID and locks the slot before the booking. A future confirmed booking becomes `CANCELLED` and releases capacity in the same transaction. Repeat cancellation returns the existing cancelled state; the historical record and request key remain.
+
+## 4. Retry semantics
+
+| Situation | Result |
+| --- | --- |
+| New valid request and free future slot | `201`, new receipt, `replayed: false` |
+| Same key and normalized payload | `200`, original booking/private credential and current status, `replayed: true` |
+| Same key, different normalized payload | `409 IDEMPOTENCY_CONFLICT` |
+| Competing different key for an occupied slot | `409 SLOT_UNAVAILABLE` |
+| Response lost or outcome uncertain | Explicit retry with original key and unchanged payload |
+| Confirmed slot conflict; customer selects another | New submission with a new key |
+
+The client uses an in-flight guard and disables submission while processing. It saves an unresolved request in same-tab session storage before sending and restores an explicit retry option after reload. It does not automatically submit on reload. A closed tab, unavailable storage or cleared storage may limit recovery. A cancelled receipt can be replayed with its original key; it is not recreated.
+
+## 5. HTTP API contracts
+
+All paths are relative to the application origin. Public reads expose no customer contact fields. API responses avoid caching booking and availability data.
+
+| Method and path | Request | Successful response |
+| --- | --- | --- |
+| `GET /api/services` | None | `200`, `{ services: [...] }` |
+| `GET /api/slots` | None | `200`, `{ slots: [...], timezone: "Asia/Kolkata" }` |
+| `POST /api/bookings` | JSON body and `Idempotency-Key` header | `201` new or `200` replay, `{ booking, replayed }` |
+| `GET /api/bookings/private` | `Authorization: Bearer TOKEN` | `200`, private booking details |
+| `POST /api/bookings/cancel` | `Authorization: Bearer TOKEN` | `200`, updated private booking details |
+
+Service objects contain `id`, `name`, `description`, `pricePaise`, `durationMinutes`. Slot objects contain `id`, `startsAt`, `endsAt` (ISO UTC timestamps). Availability excludes past and confirmed appointments.
+
+Example fictional create-booking body; use an actual available slot ID and a freshly generated UUID v4 header value:
+
+```json
+{
+  "serviceId": "phone",
+  "slotId": 1,
+  "name": "Demo Customer",
+  "email": "demo@example.test"
+}
+```
+
+A creation receipt contains the booking ID, service/slot IDs, status, price, duration, appointment timestamps and private token. Private management responses provide authorized contact details, service name, cancellation timestamp and `canCancel`, without echoing the private token, digest or ciphertext.
+
+| Status | Meaning |
+| --- | --- |
+| `400` | Invalid booking input or request key; field errors where applicable |
+| `403` | Rejected cross-origin mutation |
+| `404` | Missing, malformed or unknown private credential; identical not-found response |
+| `409` | Unavailable service/slot, incompatible retry payload or closed cancellation window |
+| `413` | Booking request body exceeds 8 KiB |
+| `415` | Unsupported booking request media type |
+| `503` | Unexpected service/database failure; generic client-facing error |
+
+## 6. Private-link security
+
+The server generates a 32-byte cryptographically random token, encoded as a 43-character canonical base64url string. `/booking#TOKEN` uses a URL fragment so the credential is not included in ordinary HTTP request URLs or referrers. The browser reads the fragment and sends the credential in an authorization header. Server access checks the SHA-256 digest. AES-256-GCM authenticated ciphertext allows the original token to be returned on an authorized same-payload retry.
+
+`BOOKING_TOKEN_KEY` must be a unique, stable 32-byte key represented as 64 hexadecimal characters. Losing or changing it prevents decrypting prior retry credentials; digest-based retrieval does not require that decryption. Treat both the private link and the request key as confidential. A booking ID alone is insufficient for access. Anyone possessing a valid link can view its booking and cancel an eligible future visit. Browser history and clipboard may retain the link.
+
+The implementation uses explicit response projections, parameterized SQL, generic error messages, private/no-store responses and no-referrer policy for private management. Direct-host origin checks do not blindly trust forwarded headers. Real production deployment would need HTTPS, trusted proxy configuration, rate limiting, credential lifecycle/revocation and careful database/application log configuration. The assessment is not a penetration test or production security certification.
+
+## 7. Engineering trade-offs
+
+| Decision | Rationale |
+| --- | --- |
+| Integrated Next.js routes | Reproducible small application without distributed deployment overhead |
+| PostgreSQL and SQL constraints | Reliable shared-slot invariant and persistent history |
+| SQL migrations plus Drizzle mappings and pg transactions | Explicit control over locking and constraints without a second migration authority |
+| Native form controls and shared CSS | Accessible interaction fundamentals without a UI framework or speculative design system |
+| Private links instead of accounts | Reduces booking effort while accepting possession-based access limitations |
+
+See [verification](VERIFICATION.md) for actual concurrency, retry and persistence test results.
