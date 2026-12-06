@@ -82,7 +82,7 @@ sequenceDiagram
     participant DB as PostgreSQL
     par Competing requests
         A->>API: POST same slot, key A
-    and
+    and Customer B request
         B->>API: POST same slot, key B
     end
     API->>DB: A locks slot and checks availability
@@ -91,7 +91,7 @@ sequenceDiagram
     API-->>A: 201 Created
     DB-->>API: B obtains lock, slot now occupied
     API-->>B: 409 SLOT_UNAVAILABLE
-    Note over A,B: Either customer may win; exactly one succeeds.
+    Note over A,B: Either customer may win. Exactly one succeeds.
 ```
 
 Cancellation finds the immutable slot ID and locks the slot before the booking. A future confirmed booking becomes `CANCELLED` and releases capacity in the same transaction. Repeat cancellation returns the existing cancelled state; the historical record and request key remain.
